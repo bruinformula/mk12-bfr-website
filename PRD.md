@@ -165,7 +165,7 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 
 **Why:** thank current sponsors where everyone can see it.
 
-- Every sponsor on one lineup poster. Bigger sponsors get bigger names.
+- Every sponsor on one lineup poster. Bigger sponsors get bigger logos, in black and white until you point at one.
 - Company descriptions, logos and links, plus individual donors and families.
 - It ends with "Your name here", which leads to Sponsor us.
 - **[assumed]** Every logo also appears on the main page, near the end.

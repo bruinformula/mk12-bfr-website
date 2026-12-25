@@ -32,8 +32,8 @@ One family: **Mona Sans**. Three sizes, and nothing in between:
 
 Exceptions, each used in one place:
 
+- "Your name here" on the sponsors page scales to fit the screen.
 - `--poster` (13vw) is only for "Built by students."
-- `--second` (22 to 40px) is only for the middle tier on the sponsor poster. The headliners there scale to fit the screen.
 - The footer car is a picture made of monospace characters, not text to read.
 
 ## Layout
@@ -79,13 +79,15 @@ A thin bar centered in the right margin, one segment per section, each as long a
 
 ## The sponsors page
 
-`sponsors.html`, `src/v2/sponsors.ts` and `.css`. A white lineup poster where **size is the only thing that shows the tier**. No "Gold" or "Silver" labels.
+`sponsors.html`, `src/v2/sponsors.ts` and `.css`. A white lineup poster of logos where **size is the only thing that shows the tier**. No "Gold" or "Silver" labels.
 
-- The whole lineup fits one screen on a laptop. The header scrolls away here, so it never sits over names.
-- Pointing at a name, or tabbing to it, fades the rest and shows its logo and a sentence at the bottom. Clicking opens their site. On touch, a tap picks the name and the link at the bottom opens the site.
-- "Your name here" sets whatever a company types as a headliner. The text stays in the browser and only goes into the subject of the email they choose to send.
-- Sponsors live in `data-sponsors.ts`. Move a line between lists to change its tier, and set `logo` to replace "Logo goes here".
-- **The tiers are stand-ins** until the team says who belongs where. Names and links come from bruinformula.com.
+- Logos print in black and white. Pointing at one, or tabbing to it, brings back its real color, fades the rest, and shows its name and a sentence at the bottom. Clicking opens their site. On touch, a tap picks the logo and the link at the bottom opens the site.
+- Every logo in a tier covers about the same area, so a wide logo doesn't beat a tall one.
+- The header scrolls away here, so it never sits over logos.
+- "Your name here" sets whatever a company types in huge type. The text stays in the browser and only goes into the subject of the email they choose to send.
+- Sponsors live in `data-sponsors.ts`. Move a line between lists to change its tier.
+- **The tiers are stand-ins** until the team says who belongs where.
+- **The logo files are stand-ins too.** They load from bruinformula.com's image host and will break if that site is taken down. Replace them with SVGs in `public/logos/`. Continental, JLCCNC, Associated Gear and UCLA Samueli only came with a solid box behind them.
 
 ## How it works
 
@@ -110,6 +112,7 @@ Work on sections alone with `home.html?only=design,build`.
 | Floating team photos | `src` and `alt` in `PHOTOS`, `students.ts`. Vertical or horizontal both work: each slot takes the photo's shape |
 | Whole-team photo | `src` and `alt` in `FINALE`, `students.ts`. Crops to fill the screen, so use a horizontal one |
 | Logo | "BFR" text in `header.ts` |
+| Sponsor logos | `logo` in `data-sponsors.ts` |
 
 ## Known issues
 
