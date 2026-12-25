@@ -8,6 +8,7 @@ let pinned: HTMLElement;
 
 export const people: Section = {
   id: 'people',
+  name: 'People',
   length: 2.2,
   poses: (vp) => {
     const beside =

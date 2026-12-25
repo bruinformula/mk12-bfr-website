@@ -3,6 +3,7 @@ import type { Section } from '../contract';
 
 export const handoff: Section = {
   id: 'handoff',
+  name: 'The car',
   length: 2,
   cut: true,
   poses: (vp) => {

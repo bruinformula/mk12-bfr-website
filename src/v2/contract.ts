@@ -71,6 +71,8 @@ export interface Stage {
 
 export interface Section {
   id: string;
+  /** Shown on the progress bar. */
+  name: string;
   /** Total scroll height in viewport heights. The section's `.pin` child stays on screen for (length - 1) of them. */
   length: number;
   /** True: the picture jumps to this section's first pose instead of gliding to it. */

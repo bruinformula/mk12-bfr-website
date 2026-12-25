@@ -88,6 +88,7 @@ function drawView(view: View, t: number, stage: Stage) {
 
 export const design: Section = {
   id: 'design',
+  name: 'Design',
   length: 3.6,
   poses(vp) {
     const wide = vp.phone ? 3.45 : Math.max(4.3, 2.75 * vp.aspect);

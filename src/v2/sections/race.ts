@@ -60,6 +60,7 @@ let items: HTMLElement[] = [];
 
 export const race: Section = {
   id: 'race',
+  name: 'Race',
   length: 4,
   cut: true,
   poses(vp) {

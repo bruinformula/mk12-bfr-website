@@ -3,6 +3,7 @@ import type { Section } from '../contract';
 
 export const release: Section = {
   id: 'release',
+  name: 'Join or sponsor',
   length: 1,
   // The car leaves: seen from behind, small, above the two choices.
   poses: (vp) => [

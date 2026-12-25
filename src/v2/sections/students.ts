@@ -70,6 +70,7 @@ function place(w: number, h: number, phone: boolean) {
 
 export const students: Section = {
   id: 'students',
+  name: 'Students',
   length: LENGTH,
   opaque: true,
   poses: () => [{ at: 0, opacity: 0 }],

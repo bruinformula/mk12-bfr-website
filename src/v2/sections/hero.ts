@@ -28,6 +28,7 @@ const play = () => void video.play().catch(() => undefined);
 
 export const hero: Section = {
   id: 'hero',
+  name: 'Start',
   length: 1.7,
   opaque: true,
   poses: () => [{ at: 0, opacity: 0 }],
