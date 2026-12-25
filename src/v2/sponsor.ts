@@ -10,7 +10,7 @@ import { CarStage } from './stage';
 
 // The Sponsor us page, in progress. See PRD.md for all the scenes.
 
-mountHeader(document.querySelector('header')!, 'home.html', 'sponsor.html');
+mountHeader(document.querySelector('header')!, '/', 'sponsor.html');
 /** The people a sponsor could hire. Add `src` and `alt` to replace a placeholder. Photos crop to fill their slot. */
 const HIRES: { name: string; src?: string; alt?: string }[] = [
   { name: 'Building the car' },
@@ -62,7 +62,7 @@ main.innerHTML = `
   <section class="backers on-paper"></section>
   <footer class="footer"></footer>`;
 mountBackers(main.querySelector<HTMLElement>('.backers')!);
-mountFooter(main.querySelector<HTMLElement>('footer')!, 'home.html', 'sponsor.html');
+mountFooter(main.querySelector<HTMLElement>('footer')!, '/', 'sponsor.html');
 
 const reveal = main.querySelector<HTMLElement>('.reveal')!;
 const place = main.querySelector<HTMLElement>('.place')!;

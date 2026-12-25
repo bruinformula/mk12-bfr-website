@@ -1,26 +1,22 @@
-# mk12-bfr-website
+# Bruin Formula Racing website
 
-Bruin Formula Racing (UCLA Formula SAE Electric) Mk. XII website prototype.
+The site for Bruin Formula Racing, UCLA's electric Formula SAE team. `AGENTS.md` covers how to work on it.
 
-## Local Development
+## Run it
 
 ```bash
 npm install
 npm run dev
 ```
 
-## Production Build & Hosting
+## Build it
 
 ```bash
 npm run build
 ```
 
-Configured for free static hosting on **Cloudflare Pages**:
-- Build command: `npm run build`
-- Output directory: `dist`
+The finished site goes in `dist`. It can be hosted anywhere that serves plain files. The plan is Cloudflare Pages, with `npm run build` as the build command and `dist` as the output folder.
 
-## Dropping in Real Assets
+## Add real photos, video and costs
 
-- **Track hero video:** Place compressed `track-loop.mp4` / `track-loop.webm` + `hero-poster.webp` in `public/media/` and uncomment the `<video>` slot in `src/components/VideoHero.tsx`.
-- **3D Car Model:** Replace the placeholder prism in `src/components/PrismScene.tsx` with a Draco/KTX2-compressed `.glb` loaded via `GLTFLoader`.
-- **Photos & Sponsor Logos:** Place files in `public/media/` matching the paths in `src/data/site.ts`.
+`DESIGN_SYSTEM.md` lists where each one goes.

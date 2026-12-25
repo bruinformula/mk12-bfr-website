@@ -7,7 +7,7 @@ import { DONORS, HEADLINERS, SECOND, THIRD, type Sponsor } from './data-sponsors
 const ALL = [...HEADLINERS, ...SECOND, ...THIRD];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
-mountHeader(document.querySelector('header')!, 'home.html');
+mountHeader(document.querySelector('header')!, '/');
 
 /** Wide logos get more width and tall ones more height, so each covers about the same area. */
 const picture = ({ name, logo }: Sponsor) =>
@@ -39,7 +39,7 @@ main.innerHTML = `
     <a class="yours__action" href="sponsor.html">See it on the car</a>
   </section>
   <footer class="footer"></footer>`;
-mountFooter(main.querySelector('footer')!, 'home.html');
+mountFooter(main.querySelector('footer')!, '/');
 
 const lineup = main.querySelector<HTMLElement>('.lineup')!;
 const about = main.querySelector<HTMLElement>('.about')!;

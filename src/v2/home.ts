@@ -13,7 +13,7 @@ import { people } from './sections/people';
 import { release } from './sections/release';
 import { mountFooter } from './sections/footer';
 
-// home.html?only=design,build shows just those sections, for working on them alone.
+// /?only=design,build shows just those sections, for working on them alone.
 const only = new URLSearchParams(location.search).get('only')?.split(',');
 const sections: Section[] = [hero, handoff, design, build, students, race, people, release].filter((s) => !only || only.includes(s.id));
 

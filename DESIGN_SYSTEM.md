@@ -1,7 +1,6 @@
 # BFR design system
 
-How the new main page (`home.html`, `src/v2/`) looks, moves and is built. For why, see [PRD.md](PRD.md).
-`DESIGN.md` describes the old site (`index.html`) and does not apply here.
+How the site (`src/v2/`) looks, moves and is built. For why, see [PRD.md](PRD.md).
 
 ## The idea
 
@@ -55,7 +54,7 @@ A thin bar centered in the right margin, one segment per section, each as long a
 2. **Cut or glide.** Footage cuts. The car glides. Nothing bounces.
 3. Text holds still while it is being read. It does not fade up section by section.
 4. Drawing lines appear in the order an engineer would draw them: centerlines, extension lines, dimensions.
-5. Reduced motion shows finished still pictures. Preview it with `home.html?still`.
+5. Reduced motion shows finished still pictures. Preview it with `/?still`.
 
 ## Words
 
@@ -127,7 +126,7 @@ A thin bar centered in the right margin, one segment per section, each as long a
 - `sections/progress.ts`: the progress bar.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 
-Work on sections alone with `home.html?only=design,build`.
+Work on sections alone with `/?only=design,build`.
 
 ### Swapping in real assets
 
@@ -151,7 +150,7 @@ Work on sections alone with `home.html?only=design,build`.
 
 **Other:**
 
-- Opening `home.html#sponsor` directly once stopped partway down. It worked on later tries. Cause unknown.
+- Opening `/#sponsor` directly once stopped partway down. It worked on later tries. Cause unknown.
 - Between `design` and `build`, the rear wing briefly leaves the top of the screen.
 - The header has weak contrast when a mid-gray or mid-tone photo passes under it.
 - In `people`, there is no text for a short scroll while the car turns to the view from above, and names pass behind the header links.

@@ -1,7 +1,7 @@
 # Bruin Formula Racing website: PRD
 
 Status: draft 6, 2026-12-25. Items marked **[assumed]** are proposals nobody has agreed to yet.
-This replaces the design direction in `DESIGN.md`. The previous design is scrapped. The rules as built are in `DESIGN_SYSTEM.md`.
+The rules as built are in `DESIGN_SYSTEM.md`. The previous design is scrapped, and saved on the `old-site` branch.
 
 ## 1. The point
 
