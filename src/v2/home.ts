@@ -6,7 +6,7 @@ import { hero } from './sections/hero';
 import { handoff } from './sections/handoff';
 import { design } from './sections/design';
 import { build } from './sections/build';
-import { closeups } from './sections/closeups';
+import { students } from './sections/students';
 import { race } from './sections/race';
 import { people } from './sections/people';
 import { release } from './sections/release';
@@ -14,7 +14,7 @@ import { mountFooter } from './sections/footer';
 
 // home.html?only=design,build shows just those sections, for working on them alone.
 const only = new URLSearchParams(location.search).get('only')?.split(',');
-const sections: Section[] = [hero, handoff, design, build, closeups, race, people, release].filter((s) => !only || only.includes(s.id));
+const sections: Section[] = [hero, handoff, design, build, students, race, people, release].filter((s) => !only || only.includes(s.id));
 
 const canvas = document.querySelector<HTMLCanvasElement>('#car')!;
 const stage = new CarStage(canvas);

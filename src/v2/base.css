@@ -5,10 +5,13 @@
   --ink: #fff;
   /* The only three text sizes on the page. */
   --huge: clamp(2.75rem, 7.2vw, 7.5rem);
+  /* One exception, used once: the words "Built by students". */
+  --poster: clamp(4rem, 13vw, 15rem);
   --reading: clamp(1.0625rem, 1.35vw, 1.375rem);
   --label: 0.9375rem;
   --edge: clamp(1.25rem, 3vw, 3rem);
 }
+@media (max-width: 700px) { :root { --poster: 17.5vw; } }
 /* --ground and --ink flip together when the car is a drawing on white paper. */
 .on-paper { --ground: #fff; --ink: #000; }
 
