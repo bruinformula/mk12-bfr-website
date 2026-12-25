@@ -1,6 +1,6 @@
 # Bruin Formula Racing website: PRD
 
-Status: draft 3, 2026-12-25. Items marked **[assumed]** are proposals nobody has agreed to yet.
+Status: draft 4, 2026-12-25. Items marked **[assumed]** are proposals nobody has agreed to yet.
 This replaces the design direction in `DESIGN.md`. The previous design is scrapped. The rules as built are in `DESIGN_SYSTEM.md`.
 
 ## 1. The point
@@ -141,9 +141,43 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 ## 10. Scope [assumed]
 
 **First:** the main page only, finished to a high standard.
-**Next:** Cars, Subteams, Team, Sponsors, Join, using the same system.
+**Next:** the pages below, using the same system. Build order: Car, one Subteam page as a test, Sponsors, then the rest.
 **Later:** a small shop for shirts and stickers, probably print on demand. In-house with Stripe is preferred, with Shopify as the fallback. UCLA name and trademark approval comes first, because it may limit which printer we can use.
 **Not planned:** blog, member login.
+
+### Car page (agreed idea, details assumed)
+
+**Why:** a student sees where they'd fit, and a sponsor sees how much engineering is in the car.
+
+- The car fills the screen. Visitors can spin it and take it apart.
+- Picking a subteam highlights its parts and fades the rest. Picking a part shows which subteam made it.
+- A small panel says what the subteam does and links to its page.
+- Subteams without an obvious part still get something true to show: wiring for Software, tires for Vehicle Dynamics, the livery for Marketing, the whole car for Business.
+
+### Subteam pages (agreed idea, details assumed)
+
+**Why:** answer "what would I actually do here?"
+
+- One template for every subteam. It opens on the same view of their parts, so it feels like zooming in from the car page.
+- What they do, what they made this year, photos, the tools they use, and what a new member does first.
+
+### Sponsor page (agreed)
+
+**Why:** thank current sponsors, and make the next one want to be on the car.
+
+- Keeps what bruinformula.com has: logos, descriptions and thank-yous, in our design.
+- **See your logo on the car.** A company adds its logo and sees it on our 3D car right away.
+  - The logo never leaves their browser. The page says so.
+  - They can save the picture to share with their team.
+  - The next step, asking about sponsorship, is right there.
+  - It's clearly a preview, not a promise of a spot on the real car.
+- **[assumed]** What money buys, as real parts with real costs from the team.
+
+### Other pages [assumed]
+
+- **Garage:** past cars with photos and results.
+- **Join:** when and where to show up, and help picking a subteam.
+- **Team and alumni.**
 
 ## 11. Process
 
@@ -170,3 +204,5 @@ One person makes the final call at each gate. Don't start a step until the one b
 4. Does this replace bruinformula.com, including fundraising and alumni pages?
 5. Can Mk. XII CAD be shown publicly, and at what level of detail?
 6. Do sponsors have logo placement requirements?
+7. How many subteams are there this year? bruinformula.com lists 12, but our main page says six.
+8. Where can logos go on the real car, and does the spot or size depend on how much a sponsor gives?
