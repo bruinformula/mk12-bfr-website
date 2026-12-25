@@ -30,9 +30,10 @@ One family: **Mona Sans**. Three sizes, and nothing in between:
 | `--reading` | about 1.06 to 1.375rem | Sentences |
 | `--label` | 0.9375rem (15px), weight 500 | Callouts, captions, navigation |
 
-Two exceptions, each used once:
+Exceptions, each used in one place:
 
 - `--poster` (13vw) is only for "Built by students."
+- `--second` (22 to 40px) is only for the middle tier on the sponsor poster. The headliners there scale to fit the screen.
 - The footer car is a picture made of monospace characters, not text to read.
 
 ## Layout
@@ -76,6 +77,16 @@ A thin bar centered in the right margin, one segment per section, each as long a
 | `release` | Black | 1 | Join and Sponsor |
 | Footer | Black | | Turning car in white text characters, all links |
 
+## The sponsors page
+
+`sponsors.html`, `src/v2/sponsors.ts` and `.css`. A white lineup poster where **size is the only thing that shows the tier**. No "Gold" or "Silver" labels.
+
+- The whole lineup fits one screen on a laptop. The header scrolls away here, so it never sits over names.
+- Pointing at a name, or tabbing to it, fades the rest and shows its logo and a sentence at the bottom. Clicking opens their site. On touch, a tap picks the name and the link at the bottom opens the site.
+- "Your name here" sets whatever a company types as a headliner. The text stays in the browser and only goes into the subject of the email they choose to send.
+- Sponsors live in `data-sponsors.ts`. Move a line between lists to change its tier, and set `logo` to replace "Logo goes here".
+- **The tiers are stand-ins** until the team says who belongs where. Names and links come from bruinformula.com.
+
 ## How it works
 
 - `contract.ts`: shared types. `CarPose` is everything about how the car is shown: angle, zoom, explode, paper.
@@ -116,4 +127,4 @@ Work on sections alone with `home.html?only=design,build`.
 - The header has weak contrast when a mid-gray or mid-tone photo passes under it.
 - In `people`, there is no text for a short scroll while the car turns to the view from above, and names pass behind the header links.
 - The wind tunnel text has not been tried in Safari, Firefox or without WebGL.
-- Not tested on a real phone. `home.html` is not in the default production build yet: Vite still builds only `index.html`.
+- Not tested on a real phone. `home.html` is not in the default production build yet: Vite still builds only `index.html`. The same goes for `sponsors.html`.

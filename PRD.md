@@ -161,11 +161,19 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 - One template for every subteam. It opens on the same view of their parts, so it feels like zooming in from the car page.
 - What they do, what they made this year, photos, the tools they use, and what a new member does first.
 
-### Sponsor page (agreed)
+### Sponsors page (mockup built)
 
-**Why:** thank current sponsors, and make the next one want to be on the car.
+**Why:** thank current sponsors where everyone can see it.
 
-- Keeps what bruinformula.com has: logos, descriptions and thank-yous, in our design.
+- Every sponsor on one lineup poster. Bigger sponsors get bigger names.
+- Company descriptions, logos and links, plus individual donors and families.
+- It ends with "Your name here", which leads to Sponsor us.
+- **[assumed]** Every logo also appears on the main page, near the end.
+
+### Sponsor us page (agreed idea, not built)
+
+**Why:** make the next company want to be on the car. Until it exists, "Sponsor us" goes to the end of the main page.
+
 - **See your logo on the car.** A company adds its logo and sees it on our 3D car right away.
   - The logo never leaves their browser. The page says so.
   - They can save the picture to share with their team.
@@ -206,3 +214,4 @@ One person makes the final call at each gate. Don't start a step until the one b
 6. Do sponsors have logo placement requirements?
 7. How many subteams are there this year? bruinformula.com lists 12, but our main page says six.
 8. Where can logos go on the real car, and does the spot or size depend on how much a sponsor gives?
+9. Which sponsors belong in which tier, and do donated parts count the same as cash?
