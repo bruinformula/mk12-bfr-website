@@ -4,6 +4,7 @@ import { mountAsciiCar } from './asciiCar';
 const PAGE = [
   ['Design', '#design'],
   ['Build', '#build'],
+  ['Students', '#students'],
   ['Race', '#race'],
   ['People', '#people'],
 ];
