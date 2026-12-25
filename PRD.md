@@ -1,6 +1,6 @@
 # Bruin Formula Racing website: PRD
 
-Status: draft 4, 2026-12-25. Items marked **[assumed]** are proposals nobody has agreed to yet.
+Status: draft 5, 2026-12-25. Items marked **[assumed]** are proposals nobody has agreed to yet.
 This replaces the design direction in `DESIGN.md`. The previous design is scrapped. The rules as built are in `DESIGN_SYSTEM.md`.
 
 ## 1. The point
@@ -141,7 +141,7 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 ## 10. Scope [assumed]
 
 **First:** the main page only, finished to a high standard.
-**Next:** the pages below, using the same system. Build order: Car, one Subteam page as a test, Sponsors, then the rest.
+**Next:** the pages below, using the same system. Sponsors has a mockup. Next up: Sponsor us, then Car, one Subteam page as a test, and the rest.
 **Later:** a small shop for shirts and stickers, probably print on demand. In-house with Stripe is preferred, with Shopify as the fallback. UCLA name and trademark approval comes first, because it may limit which printer we can use.
 **Not planned:** blog, member login.
 
@@ -170,16 +170,147 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 - It ends with "Your name here", which leads to Sponsor us.
 - **[assumed]** Every logo also appears on the main page, near the end.
 
-### Sponsor us page (agreed idea, not built)
+### Sponsor us page (story agreed, details assumed, not built)
 
-**Why:** make the next company want to be on the car. Until it exists, "Sponsor us" goes to the end of the main page.
+**Why:** make the next company want to be on the car. Until this page exists, "Sponsor us" goes to the end of the main page.
 
-- **See your logo on the car.** A company adds its logo and sees it on our 3D car right away.
-  - The logo never leaves their browser. The page says so.
-  - They can save the picture to share with their team.
-  - The next step, asking about sponsorship, is right there.
-  - It's clearly a preview, not a promise of a spot on the real car.
-- **[assumed]** What money buys, as real parts with real costs from the team.
+**The idea:** a company adds its logo once, and it stays on the car for the rest of the page. Everything they scroll through becomes about them.
+
+If they never add one, "Your logo here" stays on the car instead, and every scene still works.
+
+#### The page at a glance
+
+About nine screens. Join and Sponsor us stay in the header, and "Sponsor us" jumps straight to the contact screen, so nobody has to finish the show.
+
+| # | Scene | Ground | Screens | What they should feel |
+|---|---|---|---|---|
+| 1 | The reveal | Blue, then black | 1.5 | "Wait, that's a car" |
+| 2 | Your logo goes on | Black | 1 | "That's us!" |
+| 3 | The money builds the car | Black | 2 | "They can't do this without us" |
+| 4 | What you get, and ways to help | White | 2 | "This is worth it" |
+| 5 | The flyby | Black | 1.5 | Goosebumps |
+| 6 | The photo and contact | Black | 1 | "I'm sending this to my boss" |
+
+#### 1. The reveal
+
+- The screen is filled with UCLA blue and pieces of giant white letters, too close to read. It looks like a flat poster.
+- As you scroll, the camera pulls back in one unbroken move. The letters become YOUR LOGO HERE, then curve, and you see they're on the nose cone.
+- It ends on the whole car in the dark, with one line of text and one yellow action: **Add your logo**.
+- No text sits over the picture until the car is recognizable. That would give it away.
+
+#### 2. Your logo goes on
+
+**Adding it**
+- Drop a file, choose one, or type a company name if the logo isn't handy.
+- PNG, JPG, SVG or WebP. If a file won't work, say why in plain words and keep whatever was there before.
+- Next to the button: "Your logo stays in your browser. We never receive it."
+
+**The sticker moment**
+- The logo lands on the nose and smooths down from the middle outward, which is how installers really apply vinyl. About one second, and it only plays when a logo is added.
+- Then the controls appear. Not before.
+
+**Moving it**
+- Drag the logo over the car. The panels it can go on light up in outline while it's held: nose, sides and rear wing. It can't land on tires, the driver or open frame.
+- Resize, rotate, and copy to the other side.
+- Buttons for Front, Left, Right, Rear and Top, plus dragging the empty space to spin the car.
+- Many logos will be hard to see on a blue car. Offer a white panel behind the logo. Never recolor it for them.
+- Start over puts "Your logo here" back.
+
+**Always visible beside the car:** "For illustration only. Actual placement depends on availability and sponsorship level."
+
+#### 3. The money builds the car
+
+- Cut: the car drops to a white line drawing on black. Only the logo keeps its color, floating where the bodywork will be.
+- As you scroll, parts turn from lines to solid, in the order a car is built: frame, suspension, wheels, battery and motor, floor and wings, bodywork. The bodywork arrives last and slides in under the logo.
+- One part at a time is named, with what it costs. One huge number on screen at once.
+- It ends on the finished car and one sentence, such as "Without sponsors, it's a drawing."
+- **Costs must come from the team.** Until then this scene stays out of the public page. In drafts it says "Cost to come".
+- It stays on black so it doesn't repeat the white Design scene on the main page.
+
+#### 4. What you get, and ways to help
+
+Two plain, still screens. After three moving scenes, this is where people read.
+
+- **What you get [draft, for the business team]:** hire people who've already built a car; get your name in front of UCLA engineers; see the car up close.
+- **Ways to help:** money, parts, machining, software, or advice.
+- Placeholder text is marked "Draft". No lorem ipsum, no invented benefits or numbers.
+
+#### 5. The flyby
+
+- Black and quiet. Something small is moving, far away.
+- It grows, faster than expected. The camera swings with it like a trackside photographer, so the car stays sharp while cones and lights smear into streaks.
+- When the logo is square to the camera, everything stops.
+- Scroll drives it, so scrolling back rewinds it.
+- The camera is planned around wherever they put the logo: left, right, nose or wing.
+
+#### 6. The photo and contact
+
+- The frozen frame shrinks slightly and becomes a photo. This is the picture they can keep.
+- **Save picture:** a wide image, big enough for a slide, with the team name and the illustration note printed on it. Making a clean copy without the note isn't offered.
+- **Put it on the real car** is the one yellow action. It opens an email with the company name and chosen spot filled in. A web page can't attach the picture for them, so the text reminds them to add it.
+- A real person's name and email, for anyone who'd rather just write.
+- Below: a row of current sponsor logos, linking to the Sponsors page.
+
+#### Inspiration
+
+| Scene | Reference | Take | Leave |
+|---|---|---|---|
+| Reveal | [*Powers of Ten*, Charles and Ray Eames, 1977](https://en.wikipedia.org/wiki/Powers_of_Ten_(film)) | One unbroken pull-back that keeps changing what you think you're looking at | Its length |
+| Reveal, flyby | [*Grand Prix* titles, Saul and Elaine Bass, 1966](https://www.artofthetitle.com/title/grand-prix/) | Extreme close-ups, small exact type, and stretching the last seconds before the start | Split screens |
+| Sticker | [How race wraps are applied](https://new.harrisdecals.com/tips/howtoapplyracecarwrap.asp) | Smoothing from the middle to the edges | |
+| Moving the logo | [Gran Turismo 7 livery editor](https://www.gran-turismo.com/us/gt7/manual/liveryeditor/03) | Camera buttons per side, logos that follow the surface, copy to the opposite side | Layers, skew, dozens of controls |
+| Car in the dark | [Showroom](https://tympanus.net/codrops/discover/showroom/) | A 3D car in a browser that keeps your camera position when something changes | Fancy halls and a soundtrack |
+| Money | [*Take On Me*, a-ha, 1985](https://en.wikipedia.org/wiki/Take_On_Me) | A pencil drawing and the real world in one shot, crossing back and forth | The shaky sketch style. Ours is an engineering drawing |
+| Money | [Honda *Cog*, 2003](https://en.wikipedia.org/wiki/Cog_(advertisement)) | Parts are the stars, and the whole car is the payoff | The chain reaction |
+| Flyby | [Panning shots in motorsport](https://snapshot.asia.canon/en/article/motorsports-photography-techniques-1-panning-techniques) | Sharp car, streaked background | |
+
+#### What it takes to build
+
+What the car can already do: go from drawing to solid, come apart in 17 groups, roll its wheels, and follow one unbroken camera move.
+
+What's new:
+
+| Piece | Notes |
+|---|---|
+| Logo that wraps the body | three.js has [DecalGeometry](https://threejs.org/docs/pages/DecalGeometry.html) for this. Its docs warn that it stretches around corners, so limit logos to smooth panels and a maximum size, and stop them printing through to the far side |
+| One part solid while others are lines | Today the whole car changes together. Each group needs its own setting |
+| Clean body under the logo | The blue contour lines on the bodywork have to stop at the logo |
+| Dragging on the car | The car is currently a picture behind the page and can't be touched |
+| Flyby streaks | Stretch the cones and lights themselves. Cheaper than blurring the whole picture |
+| Saving a large picture | Draw one extra-large frame when asked |
+| Logo files | Shrink big ones, and draw SVGs as pictures only, so nothing inside the file can run |
+
+#### Phones, access and fallbacks
+
+- **Phone:** dragging the logo moves it, dragging anywhere else scrolls the page. Turning the car uses the buttons, so nobody gets stuck.
+- **Keyboard:** arrow keys move the logo, plus and minus resize it, and each panel has its own button.
+- **Reduced motion:** a still for each scene. The logo appears in place and the flyby is just the photo.
+- **No 3D available:** the words, the ways to help and the contact screen all still work.
+- No flashing at the freeze, and no sound.
+- Refreshing the page clears the logo. We don't store it.
+
+#### Build order
+
+Each step has a yes or no before the next.
+
+1. **Logo test.** One logo on the nose and one on the side, on today's placeholder car. *Does it look printed on?* This is the riskiest part, so it goes first.
+2. **Scene 2,** with every control, on desktop and phone.
+3. **Scene 1.** *Do people get the surprise?* Show it to three people without explaining.
+4. **Scenes 5 and 6.** *Would you send this picture to someone?*
+5. **Scene 4,** once the business team has edited the draft.
+6. **Scene 3,** once there are real costs.
+
+The nose shape, panels and camera moves all have to be set again when the team's CAD replaces the placeholder. Keep them in one list so that's a small job.
+
+#### What we need from the team
+
+- What sponsors get at each level, and what each level costs.
+- Why current sponsors said yes, and whether any have hired members.
+- Real costs for the parts in scene 3.
+- Which panels can really carry a logo, and how big (see question 8).
+- Who sponsors should talk to.
+
+**Later:** a separate donate page for individuals, families and alumni.
 
 ### Other pages [assumed]
 
