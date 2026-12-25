@@ -87,7 +87,7 @@ A thin bar centered in the right margin, one segment per section, each as long a
 - "Your name here" sets whatever a company types in huge type. The text stays in the browser and only goes into the subject of the email they choose to send.
 - Sponsors live in `data-sponsors.ts`. Move a line between lists to change its tier.
 - **The tiers are stand-ins** until the team says who belongs where.
-- **The logo files are stand-ins too.** They load from bruinformula.com's image host and will break if that site is taken down. Replace them with SVGs in `public/logos/`. Continental, JLCCNC, Associated Gear and UCLA Samueli only came with a solid box behind them.
+- Logos are in `public/logos/`, copied from bruinformula.com and trimmed to the artwork. To replace one, prefer an SVG, and set `w` and `h` to its shape. Worth asking for better files: Continental, JLCCNC, Associated Gear and UCLA Samueli have a solid box behind them, and The Sensor Connection, Hawkeye and Precision Industrial are very small.
 
 ## How it works
 
