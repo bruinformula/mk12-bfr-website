@@ -1,0 +1,14 @@
+/* One screen, but allowed to grow on short windows so nothing is cut off. */
+#release { height: auto; }
+#release .pin { position: relative; height: auto; min-height: 100vh; min-height: 100svh; overflow: visible; display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(2.5rem, 7vh, 5rem); padding: 6rem var(--edge) var(--edge); }
+.release__choices { display: grid; grid-template-columns: 1fr 1fr; gap: 3rem var(--edge); }
+.release__choices article { scroll-margin-top: 6rem; outline: none; }
+.release__choices h2 { margin-left: -0.05em; }
+.release__choices p { max-width: 23em; margin-top: 1.5rem; text-wrap: pretty; }
+.release__action { display: inline-block; margin-top: 0.75rem; padding: 0.5rem 0; font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+.release__action:hover { text-decoration-color: currentColor; }
+@media (max-width: 700px) {
+  .release__choices { grid-template-columns: 1fr; gap: 2.25rem; }
+  .release__choices p { margin-top: 0.75rem; }
+  .release__action { margin-top: 0.25rem; }
+}
