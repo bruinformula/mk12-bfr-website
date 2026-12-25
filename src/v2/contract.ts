@@ -1,0 +1,127 @@
+/** Shared contract for the v2 home page. Sections and the car stage both build against this file. */
+
+export interface Viewport {
+  w: number;
+  h: number;
+  aspect: number;
+  /** Narrower than 700px. */
+  phone: boolean;
+}
+
+/** Everything about how the car is shown at one moment. All numbers interpolate. */
+export interface CarPose {
+  /** Degrees around the car. 0 = head-on from the front, 90 = side view (nose points right), 180 = from behind. */
+  az: number;
+  /** Degrees above the ground. 0 = track level, 90 = plan view from directly above. */
+  el: number;
+  /** Metres of world visible across the full width of the viewport. The car is about 2.8 long, 1.35 wide, 1.15 tall. */
+  width: number;
+  /** Point the camera looks at, in metres. +x forward, +y up, z across. Car centre is about [0.1, 0.4, 0]. */
+  target: [number, number, number];
+  /** Slides the picture, as a fraction of the viewport. +x moves the car right, +y moves it down. */
+  shift: [number, number];
+  /** 0 = lit car on black, 1 = black ink drawing on white paper. */
+  paper: number;
+  /** 0 = assembled, 1 = fully exploded. */
+  explode: number;
+  /** 0 = invisible, 1 = fully drawn. */
+  opacity: number;
+  /** 0 = perspective, 1 = flat like an orthographic engineering drawing. */
+  flat: number;
+  /** 0 = no lines yet, 1 = every line drawn. Lets the drawing plot itself in. */
+  draw: number;
+}
+
+export interface PoseKey extends Partial<CarPose> {
+  /** Section progress, 0..1, at which this pose is reached. */
+  at: number;
+}
+
+export type AnchorName =
+  | 'nose'
+  | 'frontWing'
+  | 'rearWing'
+  | 'body'
+  | 'sidepod'
+  | 'accumulator'
+  | 'motor'
+  | 'mainHoop'
+  | 'steeringWheel'
+  | 'frontWheel'
+  | 'rearWheel'
+  | 'suspension'
+  | 'frame';
+
+export interface ScreenPoint {
+  /** CSS pixels from the top left of the viewport. */
+  x: number;
+  y: number;
+  /** False when behind the camera or outside the viewport. */
+  visible: boolean;
+}
+
+export interface Stage {
+  readonly viewport: Viewport;
+  readonly pose: Readonly<CarPose>;
+  /** Where a named part (including its exploded offset) sits on screen right now. */
+  anchor(name: AnchorName): ScreenPoint;
+  /** Where any world point sits on screen right now. For dimension lines. */
+  project(point: [number, number, number]): ScreenPoint;
+}
+
+export interface Section {
+  id: string;
+  /** Total scroll height in viewport heights. The section's `.pin` child stays on screen for (length - 1) of them. */
+  length: number;
+  /** True: the picture jumps to this section's first pose instead of gliding to it. */
+  cut?: boolean;
+  /** True: the section paints its own background over the car. */
+  opaque?: boolean;
+  /** Car poses through this section. Return at least one. Omitted fields use BASE_POSE. */
+  poses(vp: Viewport): PoseKey[];
+  /** Fill the pinned full-viewport element. Called once. */
+  mount(pin: HTMLElement, stage: Stage): void;
+  /** Called on every rendered frame while the section is on screen. progress is 0..1 while pinned. */
+  update?(progress: number, stage: Stage): void;
+}
+
+export const BASE_POSE: CarPose = {
+  az: 43,
+  el: 7.5,
+  width: 4,
+  target: [0.16, 0.33, 0],
+  shift: [0, 0],
+  paper: 0,
+  explode: 0,
+  opacity: 1,
+  flat: 0,
+  draw: 1,
+};
+
+export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
+export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+export const smooth = (t: number) => {
+  const c = clamp01(t);
+  return c * c * (3 - 2 * c);
+};
+/** Progress of v between a and b, clamped to 0..1. */
+export const range = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
+
+export function mixPose(a: CarPose, b: CarPose, t: number): CarPose {
+  const m = (k: 'az' | 'el' | 'width' | 'paper' | 'explode' | 'opacity' | 'flat' | 'draw') => lerp(a[k], b[k], t);
+  return {
+    az: m('az'),
+    el: m('el'),
+    width: m('width'),
+    target: [0, 1, 2].map((i) => lerp(a.target[i], b.target[i], t)) as CarPose['target'],
+    shift: [lerp(a.shift[0], b.shift[0], t), lerp(a.shift[1], b.shift[1], t)],
+    paper: m('paper'),
+    explode: m('explode'),
+    opacity: m('opacity'),
+    flat: m('flat'),
+    draw: m('draw'),
+  };
+}
+
+/** Add ?still to the URL to preview the reduced-motion version. */
+export const reducedMotion = () => new URLSearchParams(location.search).has('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
