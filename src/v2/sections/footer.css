@@ -1,0 +1,10 @@
+.footer { position: relative; z-index: 2; background: #000; color: #fff; padding: clamp(3rem, 9vh, 6rem) var(--edge) var(--edge); }
+.ascii { height: clamp(15rem, 50svh, 34rem); overflow: hidden; }
+.ascii pre { font: 700 7px/1 ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace; font-variant-ligatures: none; white-space: pre; user-select: none; }
+.footer__links { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.5rem var(--edge); margin-top: clamp(2.5rem, 7vh, 5rem); }
+.footer__links h2 { color: #9a9a9a; margin-bottom: 0.6rem; }
+.footer__links a { display: inline-block; padding: 0.35rem 0; }
+.footer__soon { padding: 0.35rem 0; color: #9a9a9a; }
+.footer__end { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; margin-top: clamp(2.5rem, 7vh, 5rem); }
+.footer__end address { font-style: normal; color: #9a9a9a; }
+@media (max-width: 700px) { .ascii { height: 52vw; } .ascii pre { font-size: 5px; } .footer__links { grid-template-columns: 1fr 1fr; } }
