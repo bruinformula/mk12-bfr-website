@@ -71,8 +71,8 @@ A thin bar centered in the right margin, one segment per section, each as long a
 | `design` | White | 3.6 | Side view, then plan view, with dimensions |
 | `build` | White | 4 | The car comes apart, with subteam callouts |
 | `students` | Covers the car | 5.5 | Team photos drift past "Built by students.", ending on the whole team |
-| `race` | Black | 4 | Three results |
-| `people` | Black | 2.2 | Open to every major, then where alumni work |
+| `race` | Black | 5 | One continuous autocross lap through cones, with three results along the way. The results are overall finishes, not autocross results |
+| `people` | Black | 3.6 | Open to every major. Then the car, seen from above, drives up through the names of companies alumni work at, and the letters stream around it like smoke in a wind tunnel |
 | `release` | Black | 1 | Join and Sponsor |
 | Footer | Black | | Turning car in white text characters, all links |
 
@@ -83,6 +83,9 @@ A thin bar centered in the right margin, one segment per section, each as long a
 - `stage.ts`: draws one fixed canvas behind the page.
 - `home.ts`: turns scroll position into a car pose and updates the visible sections.
 - `sections/*.ts`: each section returns its car poses and its HTML. `cut` jumps to its first pose; `opaque` covers the car.
+- `course.ts`, `courseLayer.ts`: the autocross course (path and cone positions, in metres) and how it's drawn. Only shown when a pose has `lap`.
+- A section can return `pose()` for one unbroken camera move instead of gliding between `poses()`. `race` does this.
+- `sections/airflow.ts`: the wind tunnel text. It traces the car's outline from the model, so it follows a new car automatically. Drawing stops once the letters settle. It's a look, not a simulation, so never present it as aero data.
 - `sections/progress.ts`: the progress bar.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 
@@ -102,13 +105,15 @@ Work on sections alone with `home.html?only=design,build`.
 **Scroll.** These come from reading the code. None has been confirmed as the cause of what people feel:
 
 - `home.ts` eases the car toward the scroll position by 22% per frame, but text moves with the page at once. The car can trail the text. The easing is also per frame, so it feels different on 60 Hz and 120 Hz screens.
-- `poseIn()` eases every step between two poses separately, so the camera slows to a stop at each one. This can feel like stop and go.
+- `poseIn()` eases every step between two poses separately, so the camera slows to a stop at each one. This can feel like stop and go. `race` no longer does this.
 - Jumps of more than two screens skip the easing.
-- The page is about 25 screens long.
+- The page is about 27 screens long.
 
 **Other:**
 
 - Opening `home.html#sponsor` directly once stopped partway down. It worked on later tries. Cause unknown.
 - Between `design` and `build`, the rear wing briefly leaves the top of the screen.
 - The header has weak contrast when a mid-gray or mid-tone photo passes under it.
+- In `people`, there is no text for a short scroll while the car turns to the view from above, and names pass behind the header links.
+- The wind tunnel text has not been tried in Safari, Firefox or without WebGL.
 - Not tested on a real phone. `home.html` is not in the default production build yet: Vite still builds only `index.html`.

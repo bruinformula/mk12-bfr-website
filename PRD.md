@@ -31,8 +31,8 @@ One continuous scroll through three "rooms": black, white, black. The car connec
 3. **Pinned car, four beats [assumed]:**
    1. *Design (white):* the background becomes drawing paper and the car becomes a line drawing with dimensions. The retro-engineering moment.
    2. *Build (white):* the drawing comes apart, with callouts naming the subteam behind each part. Then "Built by students." in huge type, with photos of the team drifting past it: in the shop, late nights, at competition, having fun. It ends on the whole team.
-   3. *Race (black):* hard cut back to black at track level. One huge number at a time, from real results.
-   4. *People (black):* open to every major, then where alumni work.
+   3. *Race (black):* hard cut back to black. The car drives one continuous autocross lap, and one huge number at a time comes up along the way, from real results.
+   4. *People (black):* open to every major. Then the car drives up through the names of companies alumni work at, and the letters stream around it like smoke in a wind tunnel.
 4. **Release.** Join and Sponsor, side by side.
 
 ## 4. Design principles
