@@ -5,3 +5,5 @@
 .site-header__logo:hover { text-decoration: none; }
 .site-header nav { display: flex; gap: 2rem; }
 .site-header :focus-visible { outline-color: #fff; outline-offset: 2px; }
+.site-header [aria-current] { text-decoration: underline; text-underline-offset: 0.3em; }
+@media (max-width: 400px) { .site-header nav { gap: 1.25rem; } }
