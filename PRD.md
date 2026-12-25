@@ -80,6 +80,10 @@ Measured from bruinformula.com.
 
 | [Colossal](https://colossal.com/) | Switches between dark, atmospheric footage and bright, open white pages. One giant number per screen. Thin lines that lead the eye from one fact to the next. A header that says which section you're in | Tiny text (much of it 10px or smaller), dozens of text sizes, and popups over the hero |
 
+| [Atlas](https://atlasmankind.com/about) | One object holds still while text scrolls past, breaks apart around it and heals behind it | Long all-caps paragraphs |
+| [Ornadyne O1](https://ornadyne.com/products/o1) | One white line-drawn world that the camera follows from start to finish, with a short caption per step | Tiny made-up-looking readouts in the corner |
+| [Helsing](https://helsing.ai/) | Dark hangar shots where light reveals the machine, with a person for scale | Several products stacked in a row |
+
 ### Film and motion graphics
 
 | Reference | Take |

@@ -44,6 +44,10 @@ Two exceptions, each used once:
 - A line must connect two things. No decorative lines, crosshairs, coordinates or fake technical labels.
 - No cards, rounded panels or shadows.
 
+### Progress bar
+
+A thin bar centered in the right margin, one segment per section, each as long as that section's scroll. It fills as you go. Hovering or tabbing to a segment shows its name; clicking jumps there. On touch screens it only shows progress. Names come from `name` on each section.
+
 ## Motion
 
 1. **Scroll drives the car. Time drives the footage.** The footer car is on its own clock, away from the story.
@@ -79,6 +83,7 @@ Two exceptions, each used once:
 - `stage.ts`: draws one fixed canvas behind the page.
 - `home.ts`: turns scroll position into a car pose and updates the visible sections.
 - `sections/*.ts`: each section returns its car poses and its HTML. `cut` jumps to its first pose; `opaque` covers the car.
+- `sections/progress.ts`: the progress bar.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 
 Work on sections alone with `home.html?only=design,build`.
