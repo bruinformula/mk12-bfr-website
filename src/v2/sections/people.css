@@ -1,0 +1,20 @@
+.people-team, .people-alumni { position: absolute; inset: 0; padding: var(--edge); display: flex; flex-direction: column; justify-content: flex-end; }
+.people-alumni, .is-alumni .people-team { opacity: 0; pointer-events: none; }
+.is-alumni .people-alumni { opacity: 1; }
+
+.people-photo { flex: 1; min-height: 0; width: 64%; margin: calc(var(--edge) + 2rem) 0 var(--edge); background: #262626; position: relative; }
+.people-photo img { width: 100%; height: 100%; object-fit: cover; }
+.people-photo figcaption { position: absolute; left: 1rem; bottom: 0.875rem; }
+.people-team .huge { margin-left: -0.04em; }
+.people-team p { margin-top: 1rem; }
+
+.people-alumni h2 { font: inherit; margin-bottom: 1.25rem; }
+.people-alumni .huge { text-wrap: wrap; line-height: 1.02; }
+.people-alumni span { white-space: nowrap; }
+
+@media (max-aspect-ratio: 1/1) {
+  .people-photo { flex: none; width: 100%; height: 34%; margin-bottom: auto; }
+}
+@media (max-width: 480px) {
+  .people-alumni span { white-space: normal; }
+}
