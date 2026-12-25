@@ -30,14 +30,17 @@ One family: **Mona Sans**. Three sizes, and nothing in between:
 | `--reading` | about 1.06 to 1.375rem | Sentences |
 | `--label` | 0.9375rem (15px), weight 500 | Callouts, captions, navigation |
 
-The footer car is the one exception. It is a picture made of monospace characters, not text to read.
+Two exceptions, each used once:
+
+- `--poster` (13vw) is only for "Built by students."
+- The footer car is a picture made of monospace characters, not text to read.
 
 ## Layout
 
 - One idea per screen, with plenty of empty space.
 - `--edge` is the margin on every side. Text lines up to it.
 - Headline at the bottom left, supporting sentence at the bottom right. They stack on phones.
-- One split-screen on the whole site: the close-ups.
+- Photos overlap text in one place only: `students`.
 - A line must connect two things. No decorative lines, crosshairs, coordinates or fake technical labels.
 - No cards, rounded panels or shadows.
 
@@ -63,9 +66,9 @@ The footer car is the one exception. It is a picture made of monospace character
 | `handoff` | Black | 2 | The car appears whole |
 | `design` | White | 3.6 | Side view, then plan view, with dimensions |
 | `build` | White | 4 | The car comes apart, with subteam callouts |
-| `closeups` | Covers the car | 3 | 1, 2, 4, then 12 shop shots |
+| `students` | Covers the car | 5.5 | Team photos drift past "Built by students.", ending on the whole team |
 | `race` | Black | 4 | Three results |
-| `people` | Black | 2.5 | Team photo, then where alumni work |
+| `people` | Black | 2.2 | Open to every major, then where alumni work |
 | `release` | Black | 1 | Join and Sponsor |
 | Footer | Black | | Turning car in white text characters, all links |
 
@@ -85,8 +88,8 @@ Work on sections alone with `home.html?only=design,build`.
 | Asset | Where |
 |---|---|
 | Hero video | `public/media/hero.mp4` (picked up automatically; the placeholder disappears) |
-| Close-ups | `src` and `alt` in `SHOTS`, `closeups.ts` |
-| Team photo | `TEAM_PHOTO` in `people.ts` |
+| Floating team photos | `src` and `alt` in `PHOTOS`, `students.ts`. Vertical or horizontal both work: each slot takes the photo's shape |
+| Whole-team photo | `src` and `alt` in `FINALE`, `students.ts`. Crops to fill the screen, so use a horizontal one |
 | Logo | "BFR" text in `header.ts` |
 
 ## Known issues
@@ -96,11 +99,11 @@ Work on sections alone with `home.html?only=design,build`.
 - `home.ts` eases the car toward the scroll position by 22% per frame, but text moves with the page at once. The car can trail the text. The easing is also per frame, so it feels different on 60 Hz and 120 Hz screens.
 - `poseIn()` eases every step between two poses separately, so the camera slows to a stop at each one. This can feel like stop and go.
 - Jumps of more than two screens skip the easing.
-- The page is about 22 screens long.
+- The page is about 25 screens long.
 
 **Other:**
 
 - Opening `home.html#sponsor` directly once stopped partway down. It worked on later tries. Cause unknown.
 - Between `design` and `build`, the rear wing briefly leaves the top of the screen.
-- The header has weak contrast over some close-ups.
+- The header has weak contrast when a mid-gray or mid-tone photo passes under it.
 - Not tested on a real phone. `home.html` is not in the default production build yet: Vite still builds only `index.html`.

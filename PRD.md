@@ -30,9 +30,9 @@ One continuous scroll through three "rooms": black, white, black. The car connec
 2. **Handoff (black).** Video cuts to black. The car appears, whole. One line: UCLA, founded 2012, student-built.
 3. **Pinned car, four beats [assumed]:**
    1. *Design (white):* the background becomes drawing paper and the car becomes a line drawing with dimensions. The retro-engineering moment.
-   2. *Build (white):* the drawing comes apart, with callouts naming the subteam behind each part. Then one split-screen of extreme close-ups from the shop. This is the only split-screen on the site.
+   2. *Build (white):* the drawing comes apart, with callouts naming the subteam behind each part. Then "Built by students." in huge type, with photos of the team drifting past it: in the shop, late nights, at competition, having fun. It ends on the whole team.
    3. *Race (black):* hard cut back to black at track level. One huge number at a time, from real results.
-   4. *People (black):* the car moves aside for a team photo and where alumni work.
+   4. *People (black):* open to every major, then where alumni work.
 4. **Release.** Join and Sponsor, side by side.
 
 ## 4. Design principles
@@ -88,7 +88,7 @@ Measured from bruinformula.com.
 | [*Apollo 11*, 2019](https://en.wikipedia.org/wiki/Apollo_11_(2019_film)) | Real footage paired with plain line drawings of the spacecraft, based on the 1970s film *Moonwalk One*. The model for our Design beat |
 | [F1 broadcast graphics](https://www.blackbookmotorsport.com/features/dixonbaxi_the_business_behind_formula_ones_broadcast_branding/) | Data that reads instantly, even on a small, poor screen |
 
-Bass later warned that split-screen became an empty trick when overused. That's why we use it once.
+Bass later warned that split-screen became an empty trick when overused. We tried one and replaced it with team photos.
 
 ### Layout and type rules [assumed]
 
@@ -110,7 +110,7 @@ Bass later warned that split-screen became an empty trick when overused. That's 
 |---|---|---|
 | Hero video | bruinformula.com, 1080p, 37 s | Exists. Get the original file and cut a short loop |
 | Car and team photos | bruinformula.com gallery | Exist. Get full-size originals |
-| Shop close-ups for the Build grid | Gallery first, then a short shoot: hands, tools, welds, wiring, carbon, tires | Not checked yet |
+| 11 candid team photos, plus one of the whole team | Gallery and members' phones first. Vertical or horizontal | Placeholders for now |
 | Mk. XII model | Team CAD | Not available yet |
 | Placeholder car | Our own simple model, shown as a **line drawing** so it looks deliberate instead of like a fake car. The realistic version waits for team CAD. Alternative: [Formula E Project](https://sketchfab.com/3d-models/formula-e-project-9e269f0eefb246519d9e246732d920da) (CC Attribution, credit required, 220k triangles) | Ours recommended: the alternative is a different type of car |
 | Realistic lighting for the 3D car | [Poly Haven](https://polyhaven.com/license) (CC0), e.g. [racetrack at sunset](https://polyhaven.com/a/zwartkops_straight_sunset) | Free to use |
