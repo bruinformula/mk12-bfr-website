@@ -1,0 +1,18 @@
+.closeups-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.closeups-grid { height: 100%; display: grid; gap: 3px; background: #000; }
+.closeups-grid li { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.closeups-grid svg, .closeups-grid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.closeups-grid .label { position: absolute; left: 0; bottom: 0; padding: 0.4em 0.7em; background: #000; color: #fff; }
+
+.closeups-grid[data-panels='0'] { visibility: hidden; }
+.closeups-grid[data-panels='1'] li:nth-child(n + 2),
+.closeups-grid[data-panels='2'] li:nth-child(n + 3),
+.closeups-grid[data-panels='4'] li:nth-child(n + 5) { display: none; }
+.closeups-grid[data-panels='2'] { grid-template-columns: 1fr 1fr; }
+.closeups-grid[data-panels='4'] { grid-template: 1fr 1fr / 1fr 1fr; }
+.closeups-grid[data-panels='12'] { grid-template: repeat(3, 1fr) / repeat(4, 1fr); }
+
+@media (max-aspect-ratio: 1/1) {
+  .closeups-grid[data-panels='2'] { grid-template: 1fr 1fr / 1fr; }
+  .closeups-grid[data-panels='12'] { grid-template: repeat(4, 1fr) / repeat(3, 1fr); }
+}
