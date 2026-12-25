@@ -70,16 +70,19 @@ function poseAt(y: number): CarPose {
   const vh = stage.viewport.h;
   for (let i = nodes.length - 1; i >= 0; i--) {
     const n = nodes[i];
-    if (y >= n.top) return poseIn(n.keys, clamp01((y - n.top) / Math.max(1, n.height - vh)));
+    if (y >= n.top) return n.section.pose && !reducedMotion() ? n.section.pose(clamp01((y - n.top) / Math.max(1, n.height - vh)), stage.viewport) : poseIn(n.keys, clamp01((y - n.top) / Math.max(1, n.height - vh)));
     const prev = nodes[i - 1];
     // The one-viewport stretch where this section is arriving and the last one is leaving.
     if (prev && y > n.top - vh) {
       const t = (y - (n.top - vh)) / vh;
-      const from = prev.keys[prev.keys.length - 1];
+      const moving = !reducedMotion();
+      // An unbroken move is already under way as its section slides in from behind an opaque one.
+      if (moving && n.section.pose && prev.section.opaque) return n.section.pose((y - n.top) / Math.max(1, n.height - vh), stage.viewport);
+      const from = moving && prev.section.pose ? prev.section.pose((y - prev.top) / Math.max(1, prev.height - vh), stage.viewport) : prev.keys[prev.keys.length - 1];
       if (n.section.opaque) return from;
       if (n.section.cut || reducedMotion()) return t < 0.5 ? from : n.keys[0];
       // Black and white swap in one cut. Fading between them passes through grey, where nothing is readable.
-      return { ...mixPose(from, n.keys[0], smooth(t)), paper: (t < 0.5 ? from : n.keys[0]).paper };
+      return { ...mixPose(from, n.keys[0], smooth(t)), lap: from.lap, cones: from.cones, clear: from.clear, paper: (t < 0.5 ? from : n.keys[0]).paper };
     }
   }
   return nodes[0].keys[0];

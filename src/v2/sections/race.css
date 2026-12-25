@@ -1,22 +1,30 @@
 .race-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-/* Hidden results stay readable to screen readers, so all three are always reachable. */
-.race-result { position: absolute; left: var(--edge); bottom: var(--edge); width: min(41vw, 40rem); opacity: 0; }
+/* Text sits above the horizon, where no cone can reach it.
+   Hidden results stay readable to screen readers, so all three are always reachable. */
+.race-result { position: absolute; left: var(--edge); right: var(--edge); top: calc(var(--edge) * 2 + 2.5rem); opacity: 0; }
 .race-result.is-on { opacity: 1; }
 .race-result .huge { margin: 0 0 0.22em -0.04em; white-space: nowrap; }
 .race-result p { max-width: 30em; }
 .race-result .race-note { margin-top: 0.7em; }
-.race-field { display: block; width: 100%; height: 2rem; margin-top: 1.25rem; fill: none; stroke: #7d7d7d; stroke-width: 1.4; }
+.race-field { display: block; width: min(41vw, 40rem); height: 2rem; margin-top: 1.25rem; fill: none; stroke: #7d7d7d; stroke-width: 1.4; }
 .race-field .is-ours { stroke: #fff; stroke-width: 2; }
 
-/* Side view: the rear wing is tall on the left, so this number sits over the low nose on the right. */
-.race-result:nth-child(2) { left: 52vw; bottom: auto; top: calc(var(--edge) * 2 + 2.5rem); }
-
-.race-years { margin-top: 1.5rem; display: grid; gap: 0.75rem; }
+.race-years { position: absolute; top: 0.6rem; right: 4vw; width: min(36vw, 32rem); display: grid; gap: 0.75rem; }
 .race-years li { display: grid; grid-template-columns: 3.5rem 1fr 5rem; gap: 1rem; align-items: end; }
 .race-years span:last-child { text-align: right; }
-.race-years .race-field { height: 1.35rem; margin: 0; }
+.race-years .race-field { width: 100%; height: 1.35rem; margin: 0; }
 .race-years li:not(:last-child) { color: #a8a8a8; }
 
 @media (max-aspect-ratio: 1/1) {
-  .race-result, .race-result:nth-child(2) { top: auto; bottom: var(--edge); left: var(--edge); right: var(--edge); width: auto; }
+  .race-result { top: auto; bottom: var(--edge); }
+  .race-field { width: 100%; }
+  .race-years { position: static; width: auto; margin-top: 1.5rem; }
+}
+/* A phone held sideways: text on the left, on black, and the lap on the right. */
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .race-result { inset: 0 auto 0 0; width: 48vw; padding: 3.5rem 1.5rem 0.5rem var(--edge); background: #000; }
+  .race-result .huge { font-size: 2.5rem; }
+  .race-result p { font-size: 0.9375rem; line-height: 1.35; }
+  .race-field { width: 100%; }
+  .race-years { position: static; width: auto; margin-top: 0.75rem; gap: 0.25rem; }
 }

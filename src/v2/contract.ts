@@ -30,6 +30,12 @@ export interface CarPose {
   flat: number;
   /** 0 = no lines yet, 1 = every line drawn. Lets the drawing plot itself in. */
   draw: number;
+  /** Metres driven round the autocross course. Leave out to show the car alone. Mixing with a pose that has no lap drops it. */
+  lap?: number;
+  /** 0 = no cones or tyre marks, 1 = all of them. Only matters with `lap`. */
+  cones?: number;
+  /** Cones and marks closer to the camera than this, in metres, fade out. Keeps the foreground free for text. */
+  clear?: number;
 }
 
 export interface PoseKey extends Partial<CarPose> {
@@ -81,6 +87,11 @@ export interface Section {
   opaque?: boolean;
   /** Car poses through this section. Return at least one. Omitted fields use BASE_POSE. */
   poses(vp: Viewport): PoseKey[];
+  /**
+   * Replaces the glide between `poses` with one unbroken move. progress goes below 0 while the section is arriving
+   * and above 1 while it is leaving. `poses` must still give the same picture at 0 and 1.
+   */
+  pose?(progress: number, vp: Viewport): CarPose;
   /** Fill the pinned full-viewport element. Called once. */
   mount(pin: HTMLElement, stage: Stage): void;
   /** Called on every rendered frame while the section is on screen. progress is 0..1 while pinned. */
@@ -122,6 +133,8 @@ export function mixPose(a: CarPose, b: CarPose, t: number): CarPose {
     opacity: m('opacity'),
     flat: m('flat'),
     draw: m('draw'),
+    // Both poses must be on the course; a car cannot be half on it.
+    ...(a.lap !== undefined && b.lap !== undefined && { lap: lerp(a.lap, b.lap, t), cones: lerp(a.cones ?? 1, b.cones ?? 1, t), clear: lerp(a.clear ?? 0, b.clear ?? 0, t) }),
   };
 }
 

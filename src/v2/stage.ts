@@ -4,6 +4,8 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bodySections, buildCar, extractEdges, shadedGeometry, type CarPart, type PartGroup, type PartKind } from './car';
+import { bendAt, TYRE_RADIUS, WHEELBASE } from './course';
+import { CourseLayer } from './courseLayer';
 import { BASE_POSE, range, smooth, type AnchorName, type CarPose, type ScreenPoint, type Stage, type Viewport } from './contract';
 
 type LineKind = PartKind | 'section';
@@ -62,6 +64,21 @@ const ANCHORS: Record<AnchorName, { at: P3; group: PartGroup }> = {
   frame: { at: [-0.75, 0.42, 0.21], group: 'core' },
 };
 
+/** Axle centres of the groups that steer and roll. */
+const AXLES: Partial<Record<PartGroup, P3>> = {
+  wheelFL: [0.8, 0.205, 0.57],
+  wheelFR: [0.8, 0.205, -0.57],
+  wheelRL: [-0.75, 0.205, 0.57],
+  wheelRR: [-0.75, 0.205, -0.57],
+};
+interface Spin {
+  axle: THREE.Vector3;
+  turn: THREE.Quaternion;
+  back: THREE.Quaternion;
+  /** Column by column. */
+  m: THREE.Matrix4;
+}
+
 /** Edges of all parts sharing a group and a kind, packed for a fast scan. */
 interface Batch {
   group: PartGroup;
@@ -103,6 +120,8 @@ function packEdges(group: PartGroup, kind: PartKind, parts: CarPart[]): Batch {
   return { group, crease: new Float32Array(crease), soft: new Float32Array(soft) };
 }
 
+const local = new THREE.Vector3();
+
 class LineLayer {
   readonly object: LineSegments2;
   readonly material: LineMaterial;
@@ -122,7 +141,7 @@ class LineLayer {
   }
 
   /** Refill with the creases plus the outline as seen from `eye`. */
-  update(eye: THREE.Vector3, offsets: Record<PartGroup, THREE.Vector3>, draw: number) {
+  update(eye: THREE.Vector3, offsets: Record<PartGroup, THREE.Vector3>, draw: number, spins: Partial<Record<PartGroup, Spin>> | null) {
     const out = this.data;
     let o = 0;
     for (const batch of this.batches) {
@@ -130,9 +149,13 @@ class LineLayer {
       const ox = off.x;
       const oy = off.y;
       const oz = off.z;
-      const ex = eye.x - ox;
-      const ey = eye.y - oy;
-      const ez = eye.z - oz;
+      const spin = spins?.[batch.group];
+      const from = o;
+      local.set(eye.x - ox, eye.y - oy, eye.z - oz);
+      if (spin) local.sub(spin.axle).applyQuaternion(spin.back).add(spin.axle);
+      const ex = local.x;
+      const ey = local.y;
+      const ez = local.z;
       for (let pass = 0; pass < 2; pass++) {
         const src = pass ? batch.soft : batch.crease;
         const stride = pass ? SOFT_STRIDE : CREASE_STRIDE;
@@ -159,6 +182,20 @@ class LineLayer {
           out[o++] = az + (src[i + 5] - az) * k + oz;
         }
       }
+      if (spin) {
+        const e = spin.m.elements;
+        const cx = spin.axle.x + ox;
+        const cy = spin.axle.y + oy;
+        const cz = spin.axle.z + oz;
+        for (let i = from; i < o; i += 3) {
+          const x = out[i] - cx;
+          const y = out[i + 1] - cy;
+          const z = out[i + 2] - cz;
+          out[i] = e[0] * x + e[4] * y + e[8] * z + cx;
+          out[i + 1] = e[1] * x + e[5] * y + e[9] * z + cy;
+          out[i + 2] = e[2] * x + e[6] * y + e[10] * z + cz;
+        }
+      }
     }
     this.geometry.instanceCount = o / 6;
     this.object.visible = o > 0;
@@ -172,7 +209,7 @@ class LineLayer {
 
 const samePose = (a: CarPose, b: CarPose) =>
   a.az === b.az && a.el === b.el && a.width === b.width && a.paper === b.paper && a.explode === b.explode &&
-  a.opacity === b.opacity && a.flat === b.flat && a.draw === b.draw &&
+  a.opacity === b.opacity && a.flat === b.flat && a.draw === b.draw && a.lap === b.lap && a.cones === b.cones && a.clear === b.clear &&
   a.target[0] === b.target[0] && a.target[1] === b.target[1] && a.target[2] === b.target[2] &&
   a.shift[0] === b.shift[0] && a.shift[1] === b.shift[1];
 
@@ -188,6 +225,11 @@ export class CarStage implements Stage {
   private meshes: { group: PartGroup; mesh: THREE.Mesh }[] = [];
   private offsets = Object.fromEntries(GROUPS.map((g) => [g, new THREE.Vector3()])) as Record<PartGroup, THREE.Vector3>;
   private dirty = true;
+  private course: CourseLayer | null = null;
+  private spins = Object.fromEntries(
+    Object.entries(AXLES).map(([g, at]) => [g, { axle: new THREE.Vector3(...at), turn: new THREE.Quaternion(), back: new THREE.Quaternion(), m: new THREE.Matrix4() }])
+  ) as Partial<Record<PartGroup, Spin>>;
+  private angles = new THREE.Euler(0, 0, 0, 'YXZ');
   // One low light from behind and to the side, so shapes emerge from the dark instead of being filled in.
   private key = new THREE.DirectionalLight(0xffffff, KEY_LIGHT);
 
@@ -263,6 +305,7 @@ export class CarStage implements Stage {
     this.viewport = { w, h, aspect: w / h, phone: w < 700 };
     this.renderer?.setSize(w, h, false);
     this.layers.forEach((l) => l.material.resolution.set(w, h));
+    this.course?.material.resolution.set(w, h);
     this.dirty = true;
   }
 
@@ -279,15 +322,40 @@ export class CarStage implements Stage {
 
     this.paint(pose);
     const shown = pose.opacity > 0.002;
+    const spins = pose.lap === undefined ? null : this.turnWheels(pose.lap);
     this.meshes.forEach(({ group, mesh }) => {
       mesh.visible = shown;
       mesh.position.copy(this.offsets[group]);
+      const spin = spins?.[group];
+      if (spin) {
+        mesh.quaternion.copy(spin.turn);
+        mesh.position.add(spin.axle).sub(this.point.copy(spin.axle).applyQuaternion(spin.turn));
+      } else mesh.quaternion.identity();
     });
     this.layers.forEach((l) => {
-      if (shown) l.update(this.camera.position, this.offsets, pose.draw);
+      if (shown) l.update(this.camera.position, this.offsets, pose.draw, spins);
       else l.object.visible = false;
     });
+    if (pose.lap !== undefined && !this.course) {
+      this.course = new CourseLayer();
+      this.course.material.resolution.set(this.viewport.w, this.viewport.h);
+      this.scene.add(this.course.object);
+    }
+    this.course?.update(pose.lap, (pose.cones ?? 1) * pose.opacity, this.camera.position, pose.clear ?? 0);
     this.renderer.render(this.scene, this.camera);
+  }
+
+  private turnWheels(lap: number) {
+    const steer = Math.atan(WHEELBASE * bendAt(lap + 0.8));
+    GROUPS.forEach((g) => {
+      const spin = this.spins[g];
+      if (!spin) return;
+      this.angles.set(0, g === 'wheelFL' || g === 'wheelFR' ? -steer : 0, -lap / TYRE_RADIUS);
+      spin.turn.setFromEuler(this.angles);
+      spin.back.copy(spin.turn).invert();
+      spin.m.makeRotationFromQuaternion(spin.turn);
+    });
+    return this.spins;
   }
 
   private placeCamera(pose: CarPose) {
@@ -302,8 +370,9 @@ export class CarStage implements Stage {
     this.aim.set(pose.target[0], pose.target[1], pose.target[2]);
     cam.fov = (2 * Math.atan(tan) * 180) / Math.PI;
     cam.aspect = aspect;
-    cam.near = Math.max(0.05, dist - 5);
-    cam.far = dist + 6;
+    // The course reaches far past the car, and cones pass close to the camera.
+    cam.near = pose.lap === undefined ? Math.max(0.05, dist - 5) : Math.max(0.5, Math.min(1.5, dist - 5));
+    cam.far = dist + (pose.lap === undefined ? 6 : 60);
     cam.position.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(dist).add(this.aim);
     cam.lookAt(this.aim);
     cam.setViewOffset(w, h, -pose.shift[0] * w, -pose.shift[1] * h, w, h);
