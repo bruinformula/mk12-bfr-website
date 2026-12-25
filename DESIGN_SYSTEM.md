@@ -1,0 +1,106 @@
+# BFR design system
+
+How the new main page (`home.html`, `src/v2/`) looks, moves and is built. For why, see [PRD.md](PRD.md).
+`DESIGN.md` describes the old site (`index.html`) and does not apply here.
+
+## The idea
+
+A visitor should think "these people are serious" within 10 seconds. The page is black and white, and **the car brings the color**. The car stays on screen while you scroll, and each section shows it differently.
+
+## Color
+
+| Token | Value | Use |
+|---|---|---|
+| `--ground` / `--ink` | Black / white | Background and text. They swap when `html` has the `on-paper` class |
+| `--blue` | `#2774AE` | Car body, details on white |
+| `--yellow` | `#FFD100` | Car frame, the underline on Join and Sponsor actions, focus outline on black |
+| Secondary grays | `#7D7D7D` to `#A8A8A8` | Quiet labels and tick marks on black, only in `race` and the footer |
+
+- On black, body lines use the lighter `#4F9FDA`, because `#2774AE` is too dark there.
+- Never add a gradient, glow, tinted panel or new accent color.
+- Black and white swap in one cut. Never fade between them: the middle is an unreadable gray.
+
+## Type
+
+One family: **Mona Sans**. Three sizes, and nothing in between:
+
+| Token | Size | Use |
+|---|---|---|
+| `--huge` | 2.75 to 7.5rem, weight 600, width 115% | One statement or number per screen |
+| `--reading` | about 1.06 to 1.375rem | Sentences |
+| `--label` | 0.9375rem (15px), weight 500 | Callouts, captions, navigation |
+
+The footer car is the one exception. It is a picture made of monospace characters, not text to read.
+
+## Layout
+
+- One idea per screen, with plenty of empty space.
+- `--edge` is the margin on every side. Text lines up to it.
+- Headline at the bottom left, supporting sentence at the bottom right. They stack on phones.
+- One split-screen on the whole site: the close-ups.
+- A line must connect two things. No decorative lines, crosshairs, coordinates or fake technical labels.
+- No cards, rounded panels or shadows.
+
+## Motion
+
+1. **Scroll drives the car. Time drives the footage.** The footer car is on its own clock, away from the story.
+2. **Cut or glide.** Footage cuts. The car glides. Nothing bounces.
+3. Text holds still while it is being read. It does not fade up section by section.
+4. Drawing lines appear in the order an engineer would draw them: centerlines, extension lines, dimensions.
+5. Reduced motion shows finished still pictures. Preview it with `home.html?still`.
+
+## Words
+
+- Short, plain sentences. Numbers instead of adjectives: "26th of 89", not "world-class".
+- Every fact needs a source. Never invent specs, results, names or quotes.
+- Placeholders say they are placeholders.
+
+## The page
+
+| Section | Ground | Length in screens | What happens |
+|---|---|---|---|
+| `hero` | Video | 1.7 | Track footage, then a cut to black |
+| `handoff` | Black | 2 | The car appears whole |
+| `design` | White | 3.6 | Side view, then plan view, with dimensions |
+| `build` | White | 4 | The car comes apart, with subteam callouts |
+| `closeups` | Covers the car | 3 | 1, 2, 4, then 12 shop shots |
+| `race` | Black | 4 | Three results |
+| `people` | Black | 2.5 | Team photo, then where alumni work |
+| `release` | Black | 1 | Join and Sponsor |
+| Footer | Black | | Turning car in white text characters, all links |
+
+## How it works
+
+- `contract.ts`: shared types. `CarPose` is everything about how the car is shown: angle, zoom, explode, paper.
+- `car.ts`: the placeholder car, in metres, as separate named parts. **Not team CAD.** Replace `buildCar()` to change the car everywhere, including the footer. Named points in `stage.ts` (`ANCHORS`), the view points in `design.ts` and the wheel groups must then match the new model.
+- `stage.ts`: draws one fixed canvas behind the page.
+- `home.ts`: turns scroll position into a car pose and updates the visible sections.
+- `sections/*.ts`: each section returns its car poses and its HTML. `cut` jumps to its first pose; `opaque` covers the car.
+- `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
+
+Work on sections alone with `home.html?only=design,build`.
+
+### Swapping in real assets
+
+| Asset | Where |
+|---|---|
+| Hero video | `public/media/hero.mp4` (picked up automatically; the placeholder disappears) |
+| Close-ups | `src` and `alt` in `SHOTS`, `closeups.ts` |
+| Team photo | `TEAM_PHOTO` in `people.ts` |
+| Logo | "BFR" text in `header.ts` |
+
+## Known issues
+
+**Scroll.** These come from reading the code. None has been confirmed as the cause of what people feel:
+
+- `home.ts` eases the car toward the scroll position by 22% per frame, but text moves with the page at once. The car can trail the text. The easing is also per frame, so it feels different on 60 Hz and 120 Hz screens.
+- `poseIn()` eases every step between two poses separately, so the camera slows to a stop at each one. This can feel like stop and go.
+- Jumps of more than two screens skip the easing.
+- The page is about 22 screens long.
+
+**Other:**
+
+- Opening `home.html#sponsor` directly once stopped partway down. It worked on later tries. Cause unknown.
+- Between `design` and `build`, the rear wing briefly leaves the top of the screen.
+- The header has weak contrast over some close-ups.
+- Not tested on a real phone. `home.html` is not in the default production build yet: Vite still builds only `index.html`.
