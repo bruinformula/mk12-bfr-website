@@ -1,14 +1,20 @@
-.people-team, .people-alumni { position: absolute; inset: 0; padding: var(--edge); display: flex; flex-direction: column; justify-content: flex-end; }
-.people-alumni, .is-alumni .people-team { opacity: 0; pointer-events: none; }
-.is-alumni .people-alumni { opacity: 1; }
-
+.people-team, .people-alumni { position: absolute; inset: 0; padding: var(--edge); }
+.people-team { display: flex; flex-direction: column; justify-content: flex-end; }
 .people-team .huge { margin-left: -0.04em; }
 .people-team p { margin-top: 1rem; }
+.people-alumni, .is-alumni .people-team { opacity: 0; pointer-events: none; }
 
-.people-alumni h2 { font: inherit; margin-bottom: 1.25rem; }
-.people-alumni .huge { text-wrap: wrap; line-height: 1.02; }
-.people-alumni span { white-space: nowrap; }
+.people-air { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-@media (max-width: 480px) {
-  .people-alumni span { white-space: normal; }
+/* The still version: names on both sides of the car. */
+.is-alumni:not(.has-air) .people-alumni { opacity: 1; }
+.people-alumni { display: grid; grid-template: auto 1fr / 1fr 1fr; padding-top: calc(var(--edge) + 3.5rem); align-items: center; }
+.people-alumni h2 { font: inherit; grid-column: 1 / -1; }
+.people-alumni ul { font-size: min(var(--huge), 10svh, 6.2vw); line-height: 1.04; max-width: calc(50vw - var(--edge) - 13svh); }
+.people-alumni ul + ul { justify-self: end; text-align: right; }
+
+@media (max-aspect-ratio: 1/1) {
+  .people-alumni { grid-template: auto 1fr 1fr / 1fr; }
+  .people-alumni ul { max-width: none; display: flex; flex-wrap: wrap; gap: 0 0.35em; font-size: min(var(--huge), 11vw, 6svh); align-self: start; margin-top: 1rem; }
+  .people-alumni ul + ul { justify-self: start; text-align: left; align-self: end; }
 }
