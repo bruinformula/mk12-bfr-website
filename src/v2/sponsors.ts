@@ -10,18 +10,26 @@ const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
 mountHeader(document.querySelector('header')!, 'home.html');
 
+/** Wide logos get more width and tall ones more height, so each covers about the same area. */
+const picture = ({ name, logo }: Sponsor) =>
+  `<img src="${logo.src}" width="${logo.w}" height="${logo.h}" alt="${esc(name)}" style="--shape: ${Math.sqrt(logo.w / logo.h).toFixed(3)}" />`;
+
 const tier = (sponsors: Sponsor[], name: string) => `
   <ul class="tier tier--${name}">
     ${sponsors.map((s) => {
       const i = ALL.indexOf(s);
       return `<li>${s.href
-        ? `<a data-i="${i}" href="${s.href}" target="_blank" rel="noopener"${s.about ? ` aria-description="${esc(s.about)}"` : ''}>${esc(s.name)}</a>`
-        : `<span data-i="${i}">${esc(s.name)}</span>`}</li>`;
-    }).join(' ')}
+        ? `<a data-i="${i}" href="${s.href}" target="_blank" rel="noopener"${s.about ? ` aria-description="${esc(s.about)}"` : ''}>${picture(s)}</a>`
+        : `<span data-i="${i}">${picture(s)}</span>`}</li>`;
+    }).join('')}
   </ul>`;
 
 const main = document.querySelector('main')!;
 main.innerHTML = `
+  <svg class="mono" aria-hidden="true"><filter id="mono" color-interpolation-filters="sRGB">
+    <feColorMatrix type="saturate" values="0" />
+    <feComponentTransfer>${['R', 'G', 'B'].map((c) => `<feFunc${c} type="gamma" amplitude="1.03" exponent="2.4" />`).join('')}</feComponentTransfer>
+  </filter></svg>
   <section class="lineup" aria-labelledby="lineup-title">
     <h1 id="lineup-title">Bruin Formula Racing is built with help from</h1>
     ${tier(HEADLINERS, 'first')}
@@ -50,12 +58,11 @@ function show(i: number) {
   lineup.querySelectorAll<HTMLElement>('[data-i]').forEach((el) => el.classList.toggle('is-picked', Number(el.dataset.i) === i));
   const s = ALL[i];
   if (!s) {
-    about.innerHTML = `<p class="about__hint">${touch.matches ? 'Tap' : 'Point at'} a name to see who they are.</p>`;
+    about.innerHTML = `<p class="about__hint">${touch.matches ? 'Tap' : 'Point at'} a logo to see who they are.</p>`;
     return;
   }
   const site = s.href ? new URL(s.href).hostname.replace(/^www\./, '') : '';
   about.innerHTML = `
-    <div class="about__logo">${s.logo ? `<img src="${s.logo}" alt="" />` : '<span>Logo goes here</span>'}</div>
     <p><strong>${esc(s.name)}</strong>${s.about ? ` ${esc(s.about)}` : ''}</p>
     ${site ? `<a href="${s.href}" target="_blank" rel="noopener" tabindex="-1">${site}</a>` : ''}`;
 }
@@ -67,7 +74,7 @@ const indexAt = (e: Event) => {
 };
 lineup.addEventListener('pointerover', (e) => {
   if (e.pointerType === 'touch' || about.contains(e.target as Node)) return;
-  // Moving through the gaps keeps the last name, so the page does not flicker.
+  // Moving through the gaps keeps the last logo, so the page does not flicker.
   if (indexAt(e) >= 0) show(indexAt(e));
 });
 lineup.addEventListener('pointerleave', (e) => {
@@ -79,7 +86,7 @@ lineup.addEventListener('focusin', (e) => {
 lineup.addEventListener('focusout', (e) => {
   if (!lineup.contains(e.relatedTarget as Node | null)) show(-1);
 });
-// With a finger there is no pointing, so a tap picks the name and the link in the panel opens the site.
+// With a finger there is no pointing, so a tap picks the logo and the link in the panel opens the site.
 let lastPointer = 'mouse';
 lineup.addEventListener('pointerdown', (e) => { lastPointer = e.pointerType; }, true);
 lineup.addEventListener('click', (e) => {
@@ -91,24 +98,20 @@ lineup.addEventListener('click', (e) => {
 
 /** Sets text as large as fits one line, up to `max` px. */
 const ruler = document.createElement('canvas').getContext('2d')!;
-function fit(el: HTMLElement, texts: string[], max: number) {
+function fit(el: HTMLElement, text: string, max: number) {
   const style = getComputedStyle(el);
   ruler.font = `${style.fontWeight} 100px ${style.fontFamily}`;
   ruler.fontStretch = 'expanded';
   ruler.letterSpacing = '-4px';
-  const widest = Math.max(...texts.map((t) => ruler.measureText(t).width));
+  const length = ruler.measureText(text).width;
   const room = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
-  el.style.fontSize = `${Math.min(max, (room / widest) * 97)}px`;
+  el.style.fontSize = `${Math.min(max, (room / length) * 97)}px`;
 }
 
-const first = main.querySelector<HTMLElement>('.tier--first')!;
 const input = main.querySelector<HTMLInputElement>('#yours')!;
 const action = main.querySelector<HTMLAnchorElement>('.yours__action')!;
 function layout() {
-  // On a phone each word gets its own line, so the headliners stay far bigger than the rest.
-  const phone = innerWidth <= 700;
-  fit(first, HEADLINERS.flatMap((s) => (phone ? s.name.split(' ') : s.name)), innerHeight * (phone ? 0.1 : 0.14));
-  fit(input, [input.value || input.placeholder], innerHeight * 0.2);
+  fit(input, input.value || input.placeholder, innerHeight * 0.2);
 }
 input.addEventListener('input', () => {
   layout();
