@@ -1,6 +1,6 @@
 # Bruin Formula Racing website: PRD
 
-Status: draft 5, 2026-12-25. Items marked **[assumed]** are proposals nobody has agreed to yet.
+Status: draft 6, 2026-12-25. Items marked **[assumed]** are proposals nobody has agreed to yet.
 This replaces the design direction in `DESIGN.md`. The previous design is scrapped. The rules as built are in `DESIGN_SYSTEM.md`.
 
 ## 1. The point
@@ -115,6 +115,7 @@ Bass later warned that split-screen became an empty trick when overused. We trie
 | Hero video | bruinformula.com, 1080p, 37 s | Exists. Get the original file and cut a short loop |
 | Car and team photos | bruinformula.com gallery | Exist. Get full-size originals |
 | 11 candid team photos, plus one of the whole team | Gallery and members' phones first. Vertical or horizontal | Placeholders for now |
+| 3 photos for "What you get": students building, wiring electronics, and writing code | Gallery and members' phones first | Placeholders for now |
 | Mk. XII model | Team CAD | Not available yet |
 | Placeholder car | Our own simple model, shown as a **line drawing** so it looks deliberate instead of like a fake car. The realistic version waits for team CAD. Alternative: [Formula E Project](https://sketchfab.com/3d-models/formula-e-project-9e269f0eefb246519d9e246732d920da) (CC Attribution, credit required, 220k triangles) | Ours recommended: the alternative is a different type of car |
 | Realistic lighting for the 3D car | [Poly Haven](https://polyhaven.com/license) (CC0), e.g. [racetrack at sunset](https://polyhaven.com/a/zwartkops_straight_sunset) | Free to use |
@@ -141,7 +142,7 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 ## 10. Scope [assumed]
 
 **First:** the main page only, finished to a high standard.
-**Next:** the pages below, using the same system. Sponsors has a mockup. Next up: Sponsor us, then Car, one Subteam page as a test, and the rest.
+**Next:** the pages below, using the same system. Sponsors has a mockup. Sponsor us is built as a draft. Next up: Car, one Subteam page as a test, and the rest.
 **Later:** a small shop for shirts and stickers, probably print on demand. In-house with Stripe is preferred, with Shopify as the fallback. UCLA name and trademark approval comes first, because it may limit which printer we can use.
 **Not planned:** blog, member login.
 
@@ -170,9 +171,9 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 - It ends with "Your name here", which leads to Sponsor us.
 - **[assumed]** Every logo also appears on the main page, near the end.
 
-### Sponsor us page (story agreed, details assumed, not built)
+### Sponsor us page (story agreed, details assumed, draft built)
 
-**Why:** make the next company want to be on the car. Until this page exists, "Sponsor us" goes to the end of the main page.
+**Why:** make the next company want to be on the car. Every "Sponsor us" link opens it, and so does the Sponsor half at the end of the main page.
 
 **The idea:** a company adds its logo once, and it stays on the car for the rest of the page. Everything they scroll through becomes about them.
 
@@ -180,13 +181,18 @@ If they never add one, "Your logo here" stays on the car instead, and every scen
 
 #### The page at a glance
 
-About nine screens. Join and Sponsor us stay in the header, and "Sponsor us" jumps straight to the contact screen, so nobody has to finish the show.
+About twelve screens. Join and Sponsor us stay in the header, so nobody has to finish the show. From any other page, "Sponsor us" opens this page at the top, so people see the reveal. On this page it says "Contact us" and jumps to the contact screen.
+
+**A personal link for each company.** `sponsor.html?name=Acme` opens with "Acme" already on the car, so the business team can send every company its own page.
+- The link carries a typed name only, never a logo file. It's shown as plain text, 40 characters at most.
+- "Your name here" on the Sponsors page passes its name along the same way.
+- Adding a logo replaces the name.
 
 | # | Scene | Ground | Screens | What they should feel |
 |---|---|---|---|---|
 | 1 | The reveal | Blue, then black | 1.5 | "Wait, that's a car" |
 | 2 | Your logo goes on | Black | 1 | "That's us!" |
-| 3 | The money builds the car | Black | 2 | "They can't do this without us" |
+| | Why this team | Black | 1 | "They deliver" |
 | 4 | What you get, and ways to help | White | 2 | "This is worth it" |
 | 5 | The flyby | Black | 1.5 | Goosebumps |
 | 6 | The photo and contact | Black | 1 | "I'm sending this to my boss" |
@@ -195,8 +201,9 @@ About nine screens. Join and Sponsor us stay in the header, and "Sponsor us" jum
 
 - The screen is filled with UCLA blue and pieces of giant white letters, too close to read. It looks like a flat poster.
 - As you scroll, the camera pulls back in one unbroken move. The letters become YOUR LOGO HERE, then curve, and you see they're on the nose cone.
-- It ends on the whole car in the dark, with one line of text and one yellow action: **Add your logo**.
-- No text sits over the picture until the car is recognizable. That would give it away.
+- It ends on the whole car in the dark, and that picture is already scene 2: the headline and the yellow **Choose a logo** appear there. There's no separate stop in between, because both would ask for the same thing.
+- A personal link opens on that company's own name instead.
+- No text sits over the picture until the car is recognizable, apart from the header and a small "Scroll". Anything more would give it away.
 
 #### 2. Your logo goes on
 
@@ -210,29 +217,45 @@ About nine screens. Join and Sponsor us stay in the header, and "Sponsor us" jum
 - Then the controls appear. Not before.
 
 **Moving it**
-- Drag the logo over the car. The panels it can go on light up in outline while it's held: nose, sides and rear wing. It can't land on tires, the driver or open frame.
-- Resize, rotate, and copy to the other side.
-- Buttons for Front, Left, Right, Rear and Top, plus dragging the empty space to spin the car.
-- Many logos will be hard to see on a blue car. Offer a white panel behind the logo. Never recolor it for them.
+- Drag the logo over the car. While it's held, dashed outlines show the panels it can go on: nose, sidepods, cockpit sides and rear wing. It can't land on tires, the driver or open frame.
+- It starts on the nose and sidepods. Add or remove any panel. Side panels always come as a matching pair.
+- Resize by the corner, or use the size and angle sliders. Each panel keeps its own settings.
+- If a logo is hard to see on the car, a white panel goes behind it automatically. They can turn it off. Never recolor it for them.
 - Start over puts "Your logo here" back.
+
+**Looking around**
+- Drag anywhere off the logo to turn the car. Shift-drag slides it. Buttons for Front, Left, Right, Rear and Top.
+- Scrolling on always wins: the car glides from wherever they left it to where the next scene needs it.
 
 **Always visible beside the car:** "For illustration only. Actual placement depends on availability and sponsorship level."
 
-#### 3. The money builds the car
+#### Why this team
+
+One still screen, right after their logo goes on. The car holds still with their logo on it.
+
+- 26th of 89 at Formula SAE Michigan Electric 2026, including finishing the 22 km endurance race.
+- A few current sponsors by name, such as Rivian and Northrop Grumman, linking to the Sponsors page.
+- Only facts from section 8.
+
+#### 3. The money builds the car (taken off the page)
+
+Built, then cut. The main page already takes the car apart and puts it back together, and without real costs this repeated it for five screens. The code is still in `src/v2/sections/money.ts` if real costs ever make it worth bringing back.
 
 - Cut: the car drops to a white line drawing on black. Only the logo keeps its color, floating where the bodywork will be.
+- The bodywork lifts off, so the frame can be seen.
 - As you scroll, parts turn from lines to solid, in the order a car is built: frame, suspension, wheels, battery and motor, floor and wings, bodywork. The bodywork arrives last and slides in under the logo.
 - One part at a time is named, with what it costs. One huge number on screen at once.
 - It ends on the finished car and one sentence, such as "Without sponsors, it's a drawing."
-- **Costs must come from the team.** Until then this scene stays out of the public page. In drafts it says "Cost to come".
+- **Costs are placeholders for now.** Each part says "Cost to come" until the team sends real numbers. Never fill in a guess.
 - It stays on black so it doesn't repeat the white Design scene on the main page.
 
 #### 4. What you get, and ways to help
 
-Two plain, still screens. After three moving scenes, this is where people read.
+Two plain, still screens, straight after "Why this team". This is where people read.
 
-- **What you get [draft, for the business team]:** hire people who've already built a car; get your name in front of UCLA engineers; see the car up close.
+- **What you get [draft, for the business team]:** hire people who've already built a car; get your name in front of UCLA engineers; see the car up close. Photos of students building, wiring and coding sit above it.
 - **Ways to help:** money, parts, machining, software, or advice.
+- **Where your money goes**, beside it: the main parts of the car and what each costs. Every part says "Cost to come" until the team sends real numbers. Never fill in a guess.
 - Placeholder text is marked "Draft". No lorem ipsum, no invented benefits or numbers.
 
 #### 5. The flyby
@@ -241,14 +264,16 @@ Two plain, still screens. After three moving scenes, this is where people read.
 - It grows, faster than expected. The camera swings with it like a trackside photographer, so the car stays sharp while cones and lights smear into streaks.
 - When the logo is square to the camera, everything stops.
 - Scroll drives it, so scrolling back rewinds it.
-- The camera is planned around wherever they put the logo: left, right, nose or wing.
+- The camera is planned around wherever they put the logo. It ends side on, which shows the sidepods, cockpit sides and wing. If only the nose has a logo, it ends at the front.
 
 #### 6. The photo and contact
 
 - The frozen frame shrinks slightly and becomes a photo. This is the picture they can keep.
 - **Save picture:** a wide image, big enough for a slide, with the team name and the illustration note printed on it. Making a clean copy without the note isn't offered.
-- **Put it on the real car** is the one yellow action. It opens an email with the company name and chosen spot filled in. A web page can't attach the picture for them, so the text reminds them to add it.
-- A real person's name and email, for anyone who'd rather just write.
+- **Email us about sponsoring** is the one yellow action. It opens an email with the company name and chosen spot filled in. An email link can't attach the picture, so the text reminds them to add it.
+- **Share picture:** on phones that support it, opens the phone's own share menu with the picture attached. Everywhere else, only Save picture shows.
+- **What happens next:** who replies, how soon, and the last date a logo can go on Mk. XII. All three come from the team. Until then they're marked "Draft".
+- A real person's name and email, for anyone who'd rather just write. Until we have one, it shows the team address.
 - Below: a row of current sponsor logos, linking to the Sponsors page.
 
 #### Inspiration
@@ -282,9 +307,9 @@ What's new:
 
 #### Phones, access and fallbacks
 
-- **Phone:** dragging the logo moves it, dragging anywhere else scrolls the page. Turning the car uses the buttons, so nobody gets stuck.
+- **Phone:** dragging the logo moves it, swiping sideways turns the car, and swiping up or down scrolls the page, so nobody gets stuck.
 - **Keyboard:** arrow keys move the logo, plus and minus resize it, and each panel has its own button.
-- **Reduced motion:** a still for each scene. The logo appears in place and the flyby is just the photo.
+- **Reduced motion:** a still for each scene, and the page opens on scene 2. The logo appears in place and the flyby is just the photo.
 - **No 3D available:** the words, the ways to help and the contact screen all still work.
 - No flashing at the freeze, and no sound.
 - Refreshing the page clears the logo. We don't store it.
@@ -293,22 +318,25 @@ What's new:
 
 Each step has a yes or no before the next.
 
-1. **Logo test.** One logo on the nose and one on the side, on today's placeholder car. *Does it look printed on?* This is the riskiest part, so it goes first.
-2. **Scene 2,** with every control, on desktop and phone.
-3. **Scene 1.** *Do people get the surprise?* Show it to three people without explaining.
-4. **Scenes 5 and 6.** *Would you send this picture to someone?*
-5. **Scene 4,** once the business team has edited the draft.
-6. **Scene 3,** once there are real costs.
+1. **Logo test (passed).** One logo on the nose and one on the side, on today's placeholder car. *Does it look printed on?* This is the riskiest part, so it goes first.
+2. **Scene 2 (built, not yet tried on a real phone),** with every control, on desktop and phone.
+3. **Scene 1 (built, not yet shown to anyone).** *Do people get the surprise?* Show it to three people without explaining.
+4. **Scenes 5 and 6 (built, not yet tried on a real phone or shown to anyone).** *Would you send this picture to someone?*
+5. **Scene 4 (built with the draft text).** The business team still has to edit it.
+6. **Scene 3 (built, then taken off the page).** See scene 3 for why.
+
+"Why this team" and personal links are small, so they go in with step 2.
 
 The nose shape, panels and camera moves all have to be set again when the team's CAD replaces the placeholder. Keep them in one list so that's a small job.
 
 #### What we need from the team
 
 - What sponsors get at each level, and what each level costs.
+- Real costs for the parts in "Where your money goes", and whether the money also pays for things like tools, travel or entry fees.
 - Why current sponsors said yes, and whether any have hired members.
-- Real costs for the parts in scene 3.
 - Which panels can really carry a logo, and how big (see question 8).
-- Who sponsors should talk to.
+- Who sponsors should talk to, and how soon they reply.
+- The last date a logo can go on Mk. XII.
 
 **Later:** a separate donate page for individuals, families and alumni.
 

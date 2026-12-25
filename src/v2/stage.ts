@@ -4,7 +4,9 @@ import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { bodySections, buildCar, extractEdges, shadedGeometry, type CarPart, type PartGroup, type PartKind } from './car';
+import { clearLines, decal, settle, type Patch } from './logo';
 import { bendAt, TYRE_RADIUS, WHEELBASE } from './course';
+import { NightLayer } from './nightLayer';
 import { CourseLayer } from './courseLayer';
 import { BASE_POSE, range, smooth, type AnchorName, type CarPose, type ScreenPoint, type Stage, type Viewport } from './contract';
 
@@ -47,6 +49,22 @@ const EXPLODE: Record<PartGroup, { by: P3; start: number }> = {
   suspRR: { by: [-0.03, 0, -0.2], start: 0.18 },
 };
 const GROUPS = Object.keys(EXPLODE) as PartGroup[];
+
+/** What goes on the car together, in order. Same order as COSTS in data-costs.ts. */
+const BUILD_ORDER: PartGroup[][] = [
+  ['core'],
+  ['suspFL', 'suspFR', 'suspRL', 'suspRR'],
+  ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'],
+  ['accumulator', 'motor'],
+  ['floor', 'frontWing', 'rearWing'],
+  ['body', 'podL', 'podR'],
+];
+const BODYWORK = BUILD_ORDER.length - 1;
+const stepOf = (group: PartGroup) => BUILD_ORDER.findIndex((g) => g.includes(group));
+/** Where the bodywork comes from, in metres. */
+const SLIDE: Partial<Record<PartGroup, P3>> = { body: [0.25, 0.6, 0], podL: [0, 0.1, 0.5], podR: [0, 0.1, -0.5] };
+/** Lines of parts that aren't built yet. */
+const DRAWN = new THREE.Color(0xc4c4c4);
 
 const ANCHORS: Record<AnchorName, { at: P3; group: PartGroup }> = {
   nose: { at: [1.35, 0.22, 0], group: 'body' },
@@ -93,6 +111,7 @@ const CREASE_COS = Math.cos((32 * Math.PI) / 180);
 const PLOT_SPAN = 0.05;
 const WING_ENDS = [0.63, 0.44];
 const KEY_LIGHT = 1.9;
+const FILL_LIGHT = 2.6;
 const HALF_FOV_TAN = Math.tan((10 * Math.PI) / 180);
 /** How many times further away the camera stands when `flat` is 1. */
 const FLAT_DOLLY = 24;
@@ -129,7 +148,7 @@ class LineLayer {
   private buffer: THREE.InstancedInterleavedBuffer;
   private geometry = new LineSegmentsGeometry();
 
-  constructor(readonly kind: LineKind, private batches: Batch[]) {
+  constructor(readonly kind: LineKind, readonly step: number, private batches: Batch[]) {
     const capacity = batches.reduce((n, b) => n + b.crease.length / CREASE_STRIDE + b.soft.length / SOFT_STRIDE, 0);
     this.geometry.setPositions(new Float32Array(Math.max(1, capacity) * 6));
     this.buffer = (this.geometry.getAttribute('instanceStart') as THREE.InterleavedBufferAttribute).data as THREE.InstancedInterleavedBuffer;
@@ -205,11 +224,26 @@ class LineLayer {
       this.buffer.needsUpdate = true;
     }
   }
+
+  dispose() {
+    this.geometry.dispose();
+    this.material.dispose();
+  }
+}
+
+/** Contour lines over the nose and cockpit. */
+function sectionLayer(lines: number[]): LineLayer {
+  const packed = new Float32Array((lines.length / 6) * CREASE_STRIDE);
+  for (let i = 0, o = 0; i < lines.length; i += 6) {
+    for (let j = 0; j < 6; j++) packed[o++] = lines[i + j];
+    packed[o++] = plotOrder('section', lines[i]);
+  }
+  return new LineLayer('section', BODYWORK, [{ group: 'body', crease: packed, soft: new Float32Array(0) }]);
 }
 
 const samePose = (a: CarPose, b: CarPose) =>
   a.az === b.az && a.el === b.el && a.width === b.width && a.paper === b.paper && a.explode === b.explode &&
-  a.opacity === b.opacity && a.flat === b.flat && a.draw === b.draw && a.lap === b.lap && a.cones === b.cones && a.clear === b.clear &&
+  a.opacity === b.opacity && a.flat === b.flat && a.draw === b.draw && a.lap === b.lap && a.cones === b.cones && a.clear === b.clear && a.fill === b.fill && a.pass === b.pass && a.build === b.build &&
   a.target[0] === b.target[0] && a.target[1] === b.target[1] && a.target[2] === b.target[2] &&
   a.shift[0] === b.shift[0] && a.shift[1] === b.shift[1];
 
@@ -221,17 +255,23 @@ export class CarStage implements Stage {
   private scene = new THREE.Scene();
   private camera = new THREE.PerspectiveCamera(20, 1, 0.1, 200);
   private layers: LineLayer[] = [];
-  private fills: THREE.MeshStandardMaterial[] = [];
-  private meshes: { group: PartGroup; mesh: THREE.Mesh }[] = [];
+  private meshes: { group: PartGroup; kind: PartKind; step: number; solid: { value: number }; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> }[] = [];
   private offsets = Object.fromEntries(GROUPS.map((g) => [g, new THREE.Vector3()])) as Record<PartGroup, THREE.Vector3>;
   private dirty = true;
   private course: CourseLayer | null = null;
+  private night: NightLayer | null = null;
   private spins = Object.fromEntries(
     Object.entries(AXLES).map(([g, at]) => [g, { axle: new THREE.Vector3(...at), turn: new THREE.Quaternion(), back: new THREE.Quaternion(), m: new THREE.Matrix4() }])
   ) as Partial<Record<PartGroup, Spin>>;
   private angles = new THREE.Euler(0, 0, 0, 'YXZ');
   // One low light from behind and to the side, so shapes emerge from the dark instead of being filled in.
   private key = new THREE.DirectionalLight(0xffffff, KEY_LIGHT);
+
+  private front = new THREE.DirectionalLight(0xffffff, 0);
+  private logos: { patch: Patch; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>; dark: boolean; back: { value: number } }[] = [];
+  private prints = new Map<HTMLCanvasElement, THREE.CanvasTexture>();
+  private press = { value: 1 };
+  private ray = new THREE.Raycaster();
 
   private black = new THREE.Color(0x000000);
   private white = new THREE.Color(0xffffff);
@@ -269,33 +309,156 @@ export class CarStage implements Stage {
         polygonOffsetFactor: 1.5,
         polygonOffsetUnits: 2,
       });
-      this.fills.push(mat);
       GROUPS.forEach((group) => {
         const own = parts.filter((p) => p.kind === kind && p.group === group);
         if (!own.length) return;
-        const mesh = new THREE.Mesh(mergeGeometries(own.map(shadedGeometry)), mat);
+        const mesh = new THREE.Mesh(mergeGeometries(own.map(shadedGeometry)), mat.clone());
+        // Always see-through-able, because switching later rebuilds the shader and drops frames. Drawn after everything
+        // else, then its own lines (2), then the logos (3).
+        if (stepOf(group) === BODYWORK) {
+          mesh.material.transparent = true;
+          mesh.renderOrder = 1;
+        }
+        // At 0 the part is pure black: no shading, no glints, but it still hides the lines behind it.
+        const solid = { value: 1 };
+        mesh.material.onBeforeCompile = (shader) => {
+          shader.uniforms.solid = solid;
+          shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\nuniform float solid;')
+            .replace('#include <opaque_fragment>', 'outgoingLight *= solid;\n#include <opaque_fragment>');
+        };
         mesh.frustumCulled = false;
-        this.meshes.push({ group, mesh });
+        this.meshes.push({ group, kind, step: stepOf(group), solid, mesh });
         this.scene.add(mesh);
         batches[kind].push(packEdges(group, kind, own));
       });
     });
 
-    const sections = bodySections();
-    const packed = new Float32Array((sections.length / 6) * CREASE_STRIDE);
-    for (let i = 0, o = 0; i < sections.length; i += 6) {
-      for (let j = 0; j < 6; j++) packed[o++] = sections[i + j];
-      packed[o++] = plotOrder('section', sections[i]);
-    }
-    KINDS.forEach((kind) => {
-      const own = kind === 'section' ? [{ group: 'body' as const, crease: packed, soft: new Float32Array(0) }] : batches[kind];
-      const layer = new LineLayer(kind, own);
-      this.layers.push(layer);
-      this.scene.add(layer.object);
-    });
+    PART_KINDS.forEach((kind) =>
+      BUILD_ORDER.forEach((_, step) => {
+        const own = batches[kind].filter((b) => stepOf(b.group) === step);
+        if (own.length) this.addLayer(new LineLayer(kind, step, own));
+      })
+    );
+    this.addLayer(sectionLayer(bodySections()));
 
     this.key.position.set(-1.5, 3, -4);
-    this.scene.add(this.key);
+    this.scene.add(this.key, this.front);
+  }
+
+  private addLayer(layer: LineLayer) {
+    layer.material.resolution.set(this.viewport.w, this.viewport.h);
+    if (layer.step === BODYWORK) {
+      layer.material.transparent = true;
+      layer.object.renderOrder = 2;
+    }
+    this.layers.push(layer);
+    this.scene.add(layer.object);
+  }
+
+  /** False when the browser can't draw the car. */
+  get available() {
+    return !!this.renderer;
+  }
+
+  /**
+   * Prints pictures on the bodywork, replacing any that were there. Returns where each one ended up on the surface.
+   * Call `render` afterwards. `dark`: can't be read on black, so it needs some bodywork behind it even when there is none.
+   */
+  setLogos(wanted: { patch: Patch; picture: HTMLCanvasElement; dark: boolean }[]): Patch[] {
+    if (!this.renderer) return wanted.map((w) => w.patch);
+    this.logos.forEach(({ mesh }) => {
+      this.scene.remove(mesh);
+      mesh.geometry.dispose();
+      mesh.material.dispose();
+    });
+    this.prints.forEach((map, picture) => {
+      if (wanted.some((w) => w.picture === picture)) return;
+      map.dispose();
+      this.prints.delete(picture);
+    });
+    this.logos = wanted.map(({ patch: loose, picture, dark }) => {
+      const panel = this.meshes.find((m) => m.group === loose.group && m.kind === loose.kind)!.mesh.geometry;
+      const patch = settle(panel, loose);
+      const back = { value: 0 };
+      const mesh = new THREE.Mesh(decal(panel, patch), this.vinyl(picture, back));
+      mesh.frustumCulled = false;
+      mesh.renderOrder = 3;
+      this.scene.add(mesh);
+      return { patch, mesh, dark, back };
+    });
+    // The contour lines stop at a logo instead of running through it.
+    const old = this.layers.findIndex((l) => l.kind === 'section');
+    this.scene.remove(this.layers[old].object);
+    this.layers[old].dispose();
+    this.layers.splice(old, 1);
+    const patches = this.logos.map((l) => l.patch);
+    this.addLayer(sectionLayer(clearLines(bodySections(), patches.filter((p) => p.group === 'body'))));
+    this.dirty = true;
+    return patches;
+  }
+
+  private vinyl(picture: HTMLCanvasElement, back: { value: number }) {
+    let map = this.prints.get(picture);
+    if (!map) {
+      map = new THREE.CanvasTexture(picture);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.anisotropy = this.renderer!.capabilities.getMaxAnisotropy();
+      this.prints.set(picture, map);
+    }
+    // Same finish as the bodywork, so light falls across both alike.
+    const material = new THREE.MeshStandardMaterial({ map, emissiveMap: map, emissive: 0xffffff, emissiveIntensity: 0, roughness: 0.85, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    // Pressed down from the middle outward, with a bright edge where the vinyl is just meeting the panel.
+    material.onBeforeCompile = (shader) => {
+      shader.uniforms.press = this.press;
+      shader.uniforms.back = back;
+      shader.uniforms.panel = { value: new THREE.Color(LIT.body) };
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', '#include <common>\nuniform float press;\nuniform float back;\nuniform vec3 panel;').replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(panel, diffuseColor.rgb, diffuseColor.a), back);
+        diffuseColor.a = mix(diffuseColor.a, 1.0, back);
+        float down = press * 1.2 - abs(vMapUv.x - 0.5) * 2.0;
+        diffuseColor.a *= smoothstep(0.0, 0.1, down);
+        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.0), 0.7 * (1.0 - smoothstep(0.05, 0.3, down)) * step(press, 0.999));`
+      );
+    };
+    return material;
+  }
+
+  /** 0 = the logos are just touching down, 1 = smoothed flat. */
+  setPress(amount: number) {
+    this.press.value = amount;
+    this.dirty = true;
+  }
+
+  private aimRay(x: number, y: number) {
+    this.camera.updateMatrixWorld();
+    this.ray.setFromCamera(new THREE.Vector2((x / this.viewport.w) * 2 - 1, 1 - (y / this.viewport.h) * 2), this.camera);
+  }
+
+  /** What is under a point on screen: a piece of the car, and which logo is on it there (its place in `setLogos`). */
+  pick(x: number, y: number): { group: PartGroup; kind: PartKind; point: P3; logo: number } | null {
+    this.aimRay(x, y);
+    const solid = this.ray.intersectObjects(this.meshes.map((m) => m.mesh), false)[0];
+    if (!solid) return null;
+    const on = this.meshes.find((m) => m.mesh === solid.object)!;
+    const print = this.ray.intersectObjects(this.logos.map((l) => l.mesh), false)[0];
+    // A wheel in front of a logo wins.
+    const logo = print && print.distance < solid.distance + 0.004 ? this.logos.findIndex((l) => l.mesh === print.object) : -1;
+    return { group: on.group, kind: on.kind, point: solid.point.toArray(), logo };
+  }
+
+  /** Where a point on screen meets the flat plane a patch lies in. */
+  onPlane(x: number, y: number, patch: Patch): P3 | null {
+    this.aimRay(x, y);
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...patch.out), new THREE.Vector3(...patch.at));
+    return this.ray.ray.intersectPlane(plane, new THREE.Vector3())?.toArray() ?? null;
+  }
+
+  /** Whether the camera is on the side a patch faces. */
+  faces(patch: Patch): boolean {
+    return this.point.copy(this.camera.position).sub(new THREE.Vector3(...patch.at)).normalize().dot(new THREE.Vector3(...patch.out)) > 0.12;
   }
 
   resize() {
@@ -306,7 +469,35 @@ export class CarStage implements Stage {
     this.renderer?.setSize(w, h, false);
     this.layers.forEach((l) => l.material.resolution.set(w, h));
     this.course?.material.resolution.set(w, h);
+    this.night?.material.resolution.set(w, h);
     this.dirty = true;
+  }
+
+  /** Draws one picture at any size, without disturbing the page. */
+  snapshot(pose: CarPose, w: number, h: number): HTMLCanvasElement | null {
+    if (!this.renderer) return null;
+    const { viewport, pose: before } = this;
+    const ratio = this.renderer.getPixelRatio();
+    // Laid out as if on a screen this wide, then drawn denser, so lines keep the weight they have on the page.
+    const size = { w: 1200, h: (1200 * h) / w };
+    const fit = (v: { w: number; h: number }, r: number) => {
+      this.viewport = { ...v, aspect: v.w / v.h, phone: false };
+      this.renderer!.setPixelRatio(r);
+      this.renderer!.setSize(v.w, v.h, false);
+      [...this.layers, this.course, this.night].forEach((l) => l?.material.resolution.set(v.w, v.h));
+      this.dirty = true;
+    };
+    fit(size, w / size.w);
+    this.render(pose);
+    const copy = document.createElement('canvas');
+    copy.width = w;
+    copy.height = h;
+    // Copied before the browser gets a chance to show it or throw it away.
+    copy.getContext('2d')!.drawImage(this.canvas, 0, 0, w, h);
+    fit(viewport, ratio);
+    this.viewport = viewport;
+    this.render(before);
+    return copy;
   }
 
   render(pose: CarPose) {
@@ -317,14 +508,18 @@ export class CarStage implements Stage {
     GROUPS.forEach((g) => {
       const { by, start } = EXPLODE[g];
       this.offsets[g].set(by[0], by[1], by[2]).multiplyScalar(smooth(range(pose.explode, start, start + 0.75)));
+      const from = SLIDE[g];
+      if (from && pose.build) this.offsets[g].addScaledVector(this.point.set(...from), pose.build.away);
     });
     if (!this.renderer) return;
 
     this.paint(pose);
     const shown = pose.opacity > 0.002;
-    const spins = pose.lap === undefined ? null : this.turnWheels(pose.lap);
-    this.meshes.forEach(({ group, mesh }) => {
-      mesh.visible = shown;
+    const spins = pose.lap !== undefined ? this.turnWheels(pose.lap, Math.atan(WHEELBASE * bendAt(pose.lap + 0.8))) : pose.pass !== undefined ? this.turnWheels(-pose.pass, 0) : null;
+    const { build } = pose;
+    const bare = !!build && (build.cover < 1 || build.away > 0);
+    this.meshes.forEach(({ group, step, mesh }) => {
+      mesh.visible = shown && !(step === BODYWORK && build?.cover === 0);
       mesh.position.copy(this.offsets[group]);
       const spin = spins?.[group];
       if (spin) {
@@ -332,8 +527,21 @@ export class CarStage implements Stage {
         mesh.position.add(spin.axle).sub(this.point.copy(spin.axle).applyQuaternion(spin.turn));
       } else mesh.quaternion.identity();
     });
+    const lift = 0.05 * (1 - smooth(range(this.press.value, 0, 0.5)));
+    this.logos.forEach(({ patch, mesh, dark, back }) => {
+      const from = SLIDE[patch.group];
+      // With nothing behind it, a logo on the far side would show through the car, back to front.
+      mesh.visible = shown && !(bare && from && !this.faces(patch));
+      mesh.position.copy(this.offsets[patch.group]).addScaledVector(this.point.set(...patch.out), lift);
+      if (from && build) mesh.position.addScaledVector(this.point.set(...from), -build.away);
+      mesh.material.opacity = pose.opacity;
+      // Nothing around it to be lit alongside, so a logo waiting for its panel shows at full strength.
+      const alone = build && from ? 1 - build.solid[BODYWORK] : 0;
+      mesh.material.emissiveIntensity = alone * 0.45;
+      back.value = dark ? alone : 0;
+    });
     this.layers.forEach((l) => {
-      if (shown) l.update(this.camera.position, this.offsets, pose.draw, spins);
+      if (shown && !(l.step === BODYWORK && build?.cover === 0)) l.update(this.camera.position, this.offsets, pose.draw, spins);
       else l.object.visible = false;
     });
     if (pose.lap !== undefined && !this.course) {
@@ -342,11 +550,16 @@ export class CarStage implements Stage {
       this.scene.add(this.course.object);
     }
     this.course?.update(pose.lap, (pose.cones ?? 1) * pose.opacity, this.camera.position, pose.clear ?? 0);
+    if (pose.pass !== undefined && !this.night) {
+      this.night = new NightLayer();
+      this.night.material.resolution.set(this.viewport.w, this.viewport.h);
+      this.scene.add(this.night.object);
+    }
+    this.night?.update(pose.pass, pose.opacity, this.camera.position);
     this.renderer.render(this.scene, this.camera);
   }
 
-  private turnWheels(lap: number) {
-    const steer = Math.atan(WHEELBASE * bendAt(lap + 0.8));
+  private turnWheels(lap: number, steer: number) {
     GROUPS.forEach((g) => {
       const spin = this.spins[g];
       if (!spin) return;
@@ -371,8 +584,9 @@ export class CarStage implements Stage {
     cam.fov = (2 * Math.atan(tan) * 180) / Math.PI;
     cam.aspect = aspect;
     // The course reaches far past the car, and cones pass close to the camera.
-    cam.near = pose.lap === undefined ? Math.max(0.05, dist - 5) : Math.max(0.5, Math.min(1.5, dist - 5));
-    cam.far = dist + (pose.lap === undefined ? 6 : 60);
+    const outside = pose.lap !== undefined || pose.pass !== undefined;
+    cam.near = outside ? Math.max(0.5, Math.min(1.5, dist - 5)) : Math.max(0.05, dist - 5);
+    cam.far = dist + (pose.pass !== undefined ? 150 : outside ? 60 : 6);
     cam.position.set(Math.cos(az) * Math.cos(el), Math.sin(el), Math.sin(az) * Math.cos(el)).multiplyScalar(dist).add(this.aim);
     cam.lookAt(this.aim);
     cam.setViewOffset(w, h, -pose.shift[0] * w, -pose.shift[1] * h, w, h);
@@ -384,12 +598,33 @@ export class CarStage implements Stage {
     this.renderer!.setClearColor(this.ground);
     // Shading arrives late in the plot and leaves on paper, so solid shapes never pop.
     this.key.intensity = KEY_LIGHT * (1 - pose.paper) * pose.opacity * smooth(range(pose.draw, 0.55, 1));
-    this.fills.forEach((mat) => mat.emissive.copy(this.ground));
+    this.front.intensity = FILL_LIGHT * (pose.fill ?? 0) * (1 - pose.paper) * pose.opacity;
+    // Higher than the camera, so curved panels still shade.
+    this.front.position.copy(this.camera.position).sub(this.aim).normalize().add(this.point.set(0, 0.7, 0));
+    const { build } = pose;
+    const cover = build ? build.cover : 1;
+    // While the bodywork is off or arriving, it must not hide the logos it is about to slide under.
+    const loose = !!build && (build.cover < 1 || build.away > 0);
+    this.meshes.forEach(({ step, solid, mesh }) => {
+      const mat = mesh.material;
+      solid.value = build ? build.solid[step] : 1;
+      mat.emissive.copy(this.ground);
+      if (step === BODYWORK) {
+        mat.opacity = cover;
+        mat.depthWrite = !loose;
+      }
+    });
     // Ink and ground must cross somewhere; make that moment short.
     const inked = smooth(range(pose.paper, 0.3, 0.6));
     this.layers.forEach((l) => {
       const { line, ink } = STYLE[l.kind];
-      l.material.color.setHex(line).lerp(this.ink.setHex(ink), inked).lerp(this.ground, 1 - pose.opacity);
+      l.material.color.setHex(line);
+      if (build) l.material.color.lerp(DRAWN, 1 - build.solid[l.step]);
+      l.material.color.lerp(this.ink.setHex(ink), inked).lerp(this.ground, 1 - pose.opacity);
+      if (l.step === BODYWORK) {
+        l.material.opacity = cover;
+        l.material.depthWrite = !loose;
+      }
     });
   }
 

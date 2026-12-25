@@ -1,0 +1,287 @@
+import './base.css';
+import './sponsor.css';
+import { BASE_POSE, clamp01, lerp, mixPose, range, reducedMotion, smooth, type CarPose } from './contract';
+import { COSTS } from './data-costs';
+import { mountHeader } from './sections/header';
+import { mountFooter } from './sections/footer';
+import { mountBackers, mountPhoto } from './sections/photo';
+import { mountPlacing, type Camera } from './sections/placing';
+import { CarStage } from './stage';
+
+// The Sponsor us page, in progress. See PRD.md for all the scenes.
+
+mountHeader(document.querySelector('header')!, 'home.html', 'sponsor.html');
+/** The people a sponsor could hire. Add `src` and `alt` to replace a placeholder. Photos crop to fill their slot. */
+const HIRES: { name: string; src?: string; alt?: string }[] = [
+  { name: 'Building the car' },
+  { name: 'Wiring the electronics' },
+  { name: 'Writing code' },
+];
+
+const canvas = document.querySelector<HTMLCanvasElement>('#car')!;
+const stage = new CarStage(canvas);
+const main = document.querySelector('main')!;
+main.innerHTML = `
+  <div class="reveal">
+    <p class="reveal__cue label" aria-hidden="true">Scroll</p>
+    <section class="place" aria-label="Put your logo on our car"></section>
+  </div>
+  <section class="why" aria-labelledby="why-title">
+    <h2 class="huge" id="why-title">26th of 89.</h2>
+    <div class="why__facts">
+      <p>Our result at Formula SAE Michigan Electric 2026, where we finished all four dynamic events, including the 22 km endurance race.</p>
+      <p>Rivian and Northrop Grumman already back us. <a href="sponsors.html">See all our sponsors</a></p>
+    </div>
+  </section>
+  <section class="terms terms--hire on-paper" aria-labelledby="get-title">
+    <ul class="terms__photos">
+      ${HIRES.map(({ name, src, alt }) => `<li>${src ? `<img src="${src}" alt="${alt ?? name}">` : `<span class="label">${name}</span>`}</li>`).join('')}
+    </ul>
+    <div>
+      <p>What you get</p>
+      <h2 class="huge" id="get-title">Hire people who’ve already built a car.</h2>
+    </div>
+    <div class="terms__more">
+      <p>Get your name in front of UCLA engineers.</p>
+      <p>See the car up close.</p>
+      <p class="label"><strong>Draft.</strong> The business team still has to confirm what sponsors get.</p>
+    </div>
+  </section>
+  <section class="terms on-paper" aria-labelledby="help-title">
+    <div>
+      <h2 id="help-title">Ways to help</h2>
+      <ul class="huge"><li>Money</li><li>Parts</li><li>Machining</li><li>Software</li><li>Advice</li></ul>
+    </div>
+    <div class="terms__more">
+      <h3>Where your money goes</h3>
+      <dl class="costs">${COSTS.map(({ part, cost }) => `<div><dt>${part}</dt><dd${cost ? '' : ' class="label"'}>${cost ?? 'Cost to come'}</dd></div>`).join('')}</dl>
+    </div>
+  </section>
+  <div class="flyby" aria-hidden="true"></div>
+  <section class="photo" id="contact" aria-labelledby="photo-title"></section>
+  <section class="backers on-paper"></section>
+  <footer class="footer"></footer>`;
+mountBackers(main.querySelector<HTMLElement>('.backers')!);
+mountFooter(main.querySelector<HTMLElement>('footer')!, 'home.html', 'sponsor.html');
+
+const reveal = main.querySelector<HTMLElement>('.reveal')!;
+const place = main.querySelector<HTMLElement>('.place')!;
+// With reduced motion, or no 3D, the page opens on the logo step instead.
+if (reducedMotion() || !stage.available) document.documentElement.classList.add('is-short');
+if (!stage.available) document.documentElement.classList.add('no-car');
+const why = main.querySelector<HTMLElement>('.why')!;
+const flyby = main.querySelector<HTMLElement>('.flyby')!;
+const contact = main.querySelector<HTMLElement>('.photo')!;
+const whites = [...main.querySelectorAll<HTMLElement>('.on-paper')];
+
+/* ---------- Camera ---------- */
+// While placing a logo the visitor holds the camera. As they scroll on, it glides from wherever they left it to the
+// next scene's own view, and scrolling back returns it to where they had it.
+
+/** Fits a view to the screen, leaving the bottom to the controls. */
+function framed(view: Partial<CarPose>): CarPose {
+  const { phone, aspect } = stage.viewport;
+  const pose = { ...BASE_POSE, fill: 1, ...view };
+  return phone ? { ...pose, width: pose.width * 0.95, shift: [0, -0.2] } : { ...pose, width: pose.width * Math.max(1, aspect / 1.5), shift: [0, -0.12] };
+}
+
+/** Until here the letters fill the screen, corners included. */
+const BLUE_UNTIL = 0.3;
+
+const HOME: Partial<CarPose> = { az: 48, el: 17, width: 4.3, target: [0.16, 0.36, 0] };
+const whyPose = () => framed({ az: 62, el: 9, width: 4, target: [0.16, 0.42, 0] });
+
+/** `a` turned by whole circles until it is the short way round from `b`. */
+const nearest = (a: number, b: number) => a - Math.round((a - b) / 360) * 360;
+
+/**
+ * The opening move. It starts so close to the letters on the bodywork that they look like a flat poster, then pulls
+ * back without a cut until the whole car is in view, exactly where the logo step picks it up.
+ */
+function revealPose(p: number): CarPose {
+  const patch = placing.lead();
+  if (!patch) return held;
+  const { at, right, up, out, w, h } = patch;
+  const { aspect } = stage.viewport;
+  const close = Math.min(w * 0.42, h * 0.36 * aspect);
+  const el = (Math.asin(out[1]) * 180) / Math.PI;
+  const start: CarPose = {
+    ...held,
+    // Square on to the panel, so nothing gives away that it's curved.
+    az: (Math.atan2(out[2], out[0]) * 180) / Math.PI,
+    el,
+    target: at,
+    shift: [0, 0],
+  };
+  const end = { ...held, az: nearest(held.az, start.az) };
+  const e = lerp(p, smooth(p), 0.6);
+  // Each step back is the same share of the distance, which reads as one steady pull.
+  const width = close * Math.pow(end.width / close, e);
+  // Hold square on until the words can be read, then start to come round.
+  const turn = smooth(range(e, 0.36, 1));
+  const back = (width - close) / (end.width - close);
+  // Begins off center, so the letters are cropped into shapes, and centers on the words as they become readable.
+  const crop = 1 - smooth(range(e, 0.05, 0.4));
+  return {
+    ...mixPose(start, end, turn),
+    width,
+    target: start.target.map((v, i) => lerp(v + crop * (up[i] * h * 0.14 - right[i] * w * 0.12), end.target[i], back)) as CarPose['target'],
+    shift: [lerp(0, end.shift[0], back), lerp(0, end.shift[1], back)],
+  };
+}
+
+let held = framed(HOME);
+let view = HOME;
+/** True once the visitor has turned the car themselves, so a resize doesn't undo it. */
+let turned = false;
+let flight: { from: CarPose; began: number } | null = null;
+let press: number | null = null;
+let y = window.scrollY;
+let last = 0;
+let queued = false;
+
+function request() {
+  if (queued) return;
+  queued = true;
+  requestAnimationFrame(frame);
+}
+
+function frame(now: number) {
+  queued = false;
+  let more = false;
+  if (flight) {
+    const t = reducedMotion() ? 1 : clamp01((now - flight.began) / 900);
+    held = mixPose(flight.from, framed(view), smooth(t));
+    if (t === 1) flight = null;
+    else more = true;
+  }
+  if (press !== null) {
+    const t = reducedMotion() ? 1 : clamp01((now - press) / 1000);
+    stage.setPress(smooth(t));
+    if (t === 1) press = null;
+    else more = true;
+  }
+  // A little follow-through on the scroll, the same at any frame rate.
+  const goal = window.scrollY;
+  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+  const vh = stage.viewport.h;
+  y = reducedMotion() || Math.abs(goal - y) < 0.5 || Math.abs(goal - y) > vh * 2.5 ? goal : y + (goal - y) * (1 - Math.exp(-dt * 15));
+  if (y !== goal) more = true;
+  last = more ? now : 0;
+
+  // How far through the reveal, then how far on the way to the next scene.
+  const p = steps.reveal ? clamp01(y / steps.reveal) : 1;
+  const t = clamp01((y - steps.leave) / vh);
+  const next = whyPose();
+  const from = { ...held, az: nearest(held.az, next.az) };
+  // The car leaves with the words beside it. Then the flyby starts in the dark.
+  const freeze = steps.contact - vh;
+  const inPhoto = reducedMotion() ? y > steps.contact - vh * 0.5 : y >= steps.flyby;
+  if (inPhoto) {
+    const run = freeze - steps.flyby;
+    stage.render(photo.pose(run > 0 && !reducedMotion() ? (y - steps.flyby) / run : 1));
+    photo.settle(reducedMotion() ? 1 : clamp01((y - freeze) / vh), reducedMotion() ? y - steps.contact : Math.max(0, window.scrollY - steps.contact));
+  } else {
+    photo.release();
+    const gone = Math.max(0, window.scrollY - steps.away);
+    if (gone) canvas.style.transform = `translateY(${-gone}px)`;
+    if (p < 1) stage.render(revealPose(p));
+    else {
+      stage.render(reducedMotion() ? (t < 0.5 ? from : next) : mixPose(from, next, smooth(t)));
+    }
+  }
+  const behindHeader = (el: HTMLElement) => {
+    const { top, bottom } = el.getBoundingClientRect();
+    return top < 40 && bottom > 40;
+  };
+  document.documentElement.classList.toggle('on-white', whites.some(behindHeader));
+  placing.draw(p === 1 && t < 0.02 && press === null);
+  document.documentElement.classList.toggle('on-blue', p < BLUE_UNTIL);
+  place.classList.toggle('is-waiting', p < 0.97);
+  reveal.style.setProperty('--cue', String(clamp01(1 - p * 12)));
+  // The controls clear out before they reach the car.
+  place.style.setProperty('--shown', String(Math.min(range(p, 0.9, 1), clamp01(1 - t * 4))));
+  if (more) request();
+}
+
+/** Scroll positions, in pixels: where the reveal ends, the logo step and then the car start to leave, the flyby starts, and the photo is in place. */
+let steps = { reveal: 0, leave: 0, away: 0, flyby: 0, contact: 0 };
+function measure() {
+  const end = reveal.offsetHeight - place.offsetHeight;
+  const { h } = stage.viewport;
+  steps = {
+    reveal: end,
+    leave: end + Math.max(0, place.offsetHeight - h),
+    away: why.offsetTop + Math.max(0, why.offsetHeight - h),
+    flyby: flyby.offsetTop,
+    contact: contact.offsetTop,
+  };
+}
+
+const camera: Camera = {
+  get az() {
+    return held.az;
+  },
+  fly(to) {
+    view = to;
+    turned = false;
+    const target = framed(to);
+    flight = { from: { ...held, az: nearest(held.az, target.az) }, began: performance.now() };
+    request();
+  },
+  orbit(dx, dy) {
+    flight = null;
+    turned = true;
+    held = { ...held, az: held.az + dx * 0.35, el: Math.min(88, Math.max(0, held.el + dy * 0.3)) };
+    request();
+  },
+  pan(dx, dy) {
+    flight = null;
+    turned = true;
+    const metres = held.width / stage.viewport.w;
+    const az = (held.az * Math.PI) / 180;
+    const el = (held.el * Math.PI) / 180;
+    const [rx, ry] = [-dx * metres, dy * metres];
+    const move = [rx * Math.sin(az) - ry * Math.sin(el) * Math.cos(az), ry * Math.cos(el), -rx * Math.cos(az) - ry * Math.sin(el) * Math.sin(az)];
+    // Never so far that the car is lost.
+    const limit = [[-1.3, 1.5], [0, 1.1], [-0.7, 0.7]];
+    held = { ...held, target: held.target.map((v, i) => Math.min(limit[i][1], Math.max(limit[i][0], v + move[i]))) as CarPose['target'] };
+    request();
+  },
+};
+
+const photo = mountPhoto(contact, stage, canvas, () => placing.placed());
+let mounted = false;
+const placing = mountPlacing(place, stage, camera, {
+  home: HOME,
+  changed() {
+    if (mounted) photo.describe();
+    request();
+  },
+  stick() {
+    stage.setPress(0);
+    press = performance.now();
+    request();
+  },
+});
+
+mounted = true;
+photo.describe();
+measure();
+// The page is built after the browser has already looked for the hash, so honor it here.
+if (location.hash === '#contact') window.addEventListener('load', () => contact.scrollIntoView(), { once: true });
+request();
+// Hold the first picture until the letters are in our typeface, so they don't change shape on a screen full of them.
+Promise.race([placing.ready, new Promise((done) => setTimeout(done, 1500))]).then(() => document.documentElement.classList.remove('is-loading'));
+// The controls can't be seen during the reveal, so tabbing into them goes straight there.
+place.addEventListener('focusin', () => {
+  if (window.scrollY < steps.reveal - 1) window.scrollTo(0, steps.reveal);
+});
+window.addEventListener('scroll', request, { passive: true });
+window.addEventListener('resize', () => {
+  stage.resize();
+  measure();
+  if (!turned && !flight) held = framed(view);
+  else held = { ...held, shift: framed(view).shift };
+  request();
+});

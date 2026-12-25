@@ -1,0 +1,16 @@
+.money { height: calc(var(--screens) * 100vh); height: calc(var(--screens) * 100svh); }
+.money__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.money :is(li, .money__end) { position: absolute; inset: auto var(--edge) var(--edge); opacity: 0; }
+.money li { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
+.money strong { display: block; }
+.is-short .money { height: 100vh; height: 100svh; }
+.is-short .money :is(li, .money__end) { position: static; opacity: 1; }
+.is-short .money__pin { display: flex; flex-direction: column-reverse; justify-content: flex-start; gap: 1.5rem; padding: var(--edge); }
+.is-short .money__parts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem 2rem; }
+.is-short .money li { display: block; }
+.is-short .money li strong { font: inherit; font-weight: 600; letter-spacing: 0; }
+
+@media (max-width: 700px) {
+  .money li { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+  .is-short .money__parts { grid-template-columns: 1fr 1fr; }
+}

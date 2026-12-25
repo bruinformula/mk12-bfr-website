@@ -36,6 +36,19 @@ export interface CarPose {
   cones?: number;
   /** Cones and marks closer to the camera than this, in metres, fade out. Keeps the foreground free for text. */
   clear?: number;
+  /** 0 = lit only from behind, 1 = also lit from the camera's side, so bodywork and logos read as solid. */
+  fill?: number;
+  /** Metres left until the car is level with a trackside camera, on a straight track at night. Leave out everywhere else. */
+  pass?: number;
+  /** The car partly built, on black. Leave out for the finished car. Does not mix: set it after `mixPose`. */
+  build?: {
+    /** For each step in BUILD_ORDER (stage.ts): 0 = only lines, 1 = solid. */
+    solid: number[];
+    /** 0 = the bodywork is missing and its logos float, 1 = it hides what's behind it. */
+    cover: number;
+    /** 1 = the bodywork is held off the car, 0 = in place. Its logos stay where they are. */
+    away: number;
+  };
 }
 
 export interface PoseKey extends Partial<CarPose> {
@@ -133,6 +146,7 @@ export function mixPose(a: CarPose, b: CarPose, t: number): CarPose {
     opacity: m('opacity'),
     flat: m('flat'),
     draw: m('draw'),
+    ...((a.fill || b.fill) && { fill: lerp(a.fill ?? 0, b.fill ?? 0, t) }),
     // Both poses must be on the course; a car cannot be half on it.
     ...(a.lap !== undefined && b.lap !== undefined && { lap: lerp(a.lap, b.lap, t), cones: lerp(a.cones ?? 1, b.cones ?? 1, t), clear: lerp(a.clear ?? 0, b.clear ?? 0, t) }),
   };

@@ -18,7 +18,7 @@ const SITE = [
 ];
 const SUPPORT = [
   ['Join', '#join'],
-  ['Sponsor us', '#sponsor'],
+  ['Sponsor us', 'sponsor.html'],
   ['Our sponsors', 'sponsors.html'],
 ];
 const SOCIAL = [
@@ -34,13 +34,16 @@ const list = (title: string, links: string[][], extra = '', home = '') => `
     <ul>${links.map(([name, href]) => `<li><a href="${href.startsWith('#') ? home + href : href}">${name}</a></li>`).join('')}${extra}</ul>
   </div>`;
 
-export function mountFooter(el: HTMLElement, home = '') {
+/** `home` is the main page's address, for pages other than it. `current` is the page you're on, if it's Sponsor us. */
+export function mountFooter(el: HTMLElement, home = '', current = '') {
+  // Reloading Sponsor us would throw away the visitor's logo, so there the link jumps to the contact part.
+  const support = SUPPORT.map(([name, href]) => (href === current ? ['Contact us', '#contact'] : [name, href.startsWith('#') ? home + href : href]));
   el.innerHTML = `
     <div class="ascii" role="img" aria-label="The race car turning slowly, drawn in text characters"></div>
     <nav class="footer__links label" aria-label="Footer">
       ${list(home ? 'Main page' : 'On this page', PAGE, '', home)}
       ${list('The team', SITE)}
-      ${list('Get involved', SUPPORT, '<li class="footer__soon">Shop, coming soon</li>', home)}
+      ${list('Get involved', support, '<li class="footer__soon">Shop, coming soon</li>')}
       ${list('Follow', SOCIAL)}
     </nav>
     <div class="footer__end label">

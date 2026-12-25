@@ -84,10 +84,35 @@ A thin bar centered in the right margin, one segment per section, each as long a
 - Logos always keep their own colors, because many brands don't allow recoloring. Pointing at one, or tabbing to it, fades the rest, and shows its name and a sentence at the bottom. Clicking opens their site. On touch, a tap picks the logo and the link at the bottom opens the site.
 - Every logo in a tier covers about the same area, so a wide logo doesn't beat a tall one.
 - The header scrolls away here, so it never sits over logos.
-- "Your name here" sets whatever a company types in huge type. The text stays in the browser and only goes into the subject of the email they choose to send.
+- "Your name here" sets whatever a company types in huge type. The link under it opens the Sponsor us page with that name on the car.
 - Sponsors live in `data-sponsors.ts`. Move a line between lists to change its tier.
 - **The tiers are stand-ins** until the team says who belongs where.
 - Logos are in `public/logos/`, copied from bruinformula.com and trimmed to the artwork. To replace one, prefer an SVG, and set `w` and `h` to its shape. Worth asking for better files: Continental, JLCCNC, Associated Gear and UCLA Samueli have a solid box behind them, and The Sensor Connection, Hawkeye and Precision Industrial are very small.
+
+## The Sponsor us page (in progress)
+
+`sponsor.html`, `src/v2/sponsor.ts` (page, camera, scroll), `src/v2/sections/placing.ts` (the logo step) and `src/v2/logo.ts` (panels and pictures). `src/v2/nightLayer.ts` (the night track) and `src/v2/sections/photo.ts` (the flyby camera, photo, saving and contact). All the scenes are there, some with draft text. Every "Sponsor us" link opens it. On the page itself they say "Contact us" and jump to `#contact`, because a reload would lose the visitor's logo.
+
+- **The reveal.** `revealPose()` in `sponsor.ts`. The camera starts square on to the nose logo, close enough that the letters are only shapes, and pulls back in one move to exactly where the logo step begins. It aims at whatever is really on the car, so a personal link opens on that company's name. Reduced motion and browsers without 3D skip it.
+- The header is black over the blue opening (`on-blue`), then white. It only blends on the white screens (`on-white`), because difference mode turns orange on blue.
+- **Camera.** Drag to turn the car, shift-drag to slide it. Scrolling on glides from wherever they left it to the next scene's view, and scrolling back returns it. The scroll wheel never zooms: it belongs to the page.
+- **Where logos go.** `SPOTS` in `logo.ts` is the one list of panels, with the area a logo may fill. **Set it again for team CAD.** Side panels are always done in pairs, mirrored.
+- **Carrying a logo** over a panel that has none moves it there. Dashed outlines show where it can go. It can't leave a panel's area.
+- **White panel.** `hardToSee()` turns it on for each panel where the logo is too close to the color behind it. Never recolor the logo.
+- `stage.setLogos()` cuts each logo out of the bodywork's own surface, so it follows the curves, takes the same light and moves with its part. The blue contour lines stop at the logo.
+- The `fill` value on a pose adds light from the camera's side. Without it, one side of the car is too dark to read a logo.
+- **Touch.** A finger on the logo moves it, a sideways swipe turns the car, and up and down scrolls the page.
+- **Keyboard.** With a panel's button focused, arrow keys move the logo and plus and minus resize it.
+- **The money builds the car** is not on any page. It repeated the main page's build, so it was taken off. The code is kept in `money.ts` and `money.css`. `buildAt()` says how finished each part is, through `build` on a pose. `BUILD_ORDER` in `stage.ts` is which parts go on together. The bodywork lifts off first and slides back last, under logos that never move.
+- **Costs** are in `src/v2/data-costs.ts`, listed under "Where your money goes" beside "Ways to help". `null` shows "Cost to come". Never fill in a guess.
+- A logo that can't be read on black keeps a piece of blue bodywork behind it while it floats.
+- **What you get, and ways to help** are two still white screens, written in `sponsor.ts`. What sponsors get is marked "Draft" until the business team confirms it.
+- **The flyby.** `flybyPose()` in `photo.ts`. The camera stands still beside the track and turns to follow the car, with a fixed lens, so the car grows only because it gets closer. `pass` on a pose is the metres still to go. It ends side on, or from the front if only the nose has a logo.
+- **Streaks** are stretched lines, not a blur filter. They get longer as the camera swings faster, and with distance behind the car. The car stays sharp. The near row of cones must never cover the logo.
+- **The photo** is the same canvas, cropped and shrunk into `.photo__slot`. `stage.snapshot()` draws the saved picture again at 2400 × 1350, always wide, even on a phone. The team name and illustration note are printed on it. Never offer a clean copy.
+- **Contact.** The yellow action opens an email with the company name and panels filled in. Emails can't carry the picture, so the text says to attach it. "Share picture" shows only on touch devices that can share files.
+- Without 3D, the page leaves out the logo step, flyby and photo, and keeps the contact details.
+- `sponsor.html?name=Acme` opens with that name on the car. `?samples` adds buttons to try real logos.
 
 ## How it works
 
@@ -110,6 +135,7 @@ Work on sections alone with `home.html?only=design,build`.
 |---|---|
 | Hero video | `public/media/hero.mp4` (picked up automatically; the placeholder disappears) |
 | Floating team photos | `src` and `alt` in `PHOTOS`, `students.ts`. Vertical or horizontal both work: each slot takes the photo's shape |
+| Hiring photos (building, electronics, code) | `src` and `alt` in `HIRES`, `sponsor.ts`. They crop to fill, so keep faces near the middle |
 | Whole-team photo | `src` and `alt` in `FINALE`, `students.ts`. Crops to fill the screen, so use a horizontal one |
 | Logo | "BFR" text in `header.ts` |
 | Sponsor logos | `logo` in `data-sponsors.ts` |
@@ -130,4 +156,4 @@ Work on sections alone with `home.html?only=design,build`.
 - The header has weak contrast when a mid-gray or mid-tone photo passes under it.
 - In `people`, there is no text for a short scroll while the car turns to the view from above, and names pass behind the header links.
 - The wind tunnel text has not been tried in Safari, Firefox or without WebGL.
-- Not tested on a real phone. `home.html` is not in the default production build yet: Vite still builds only `index.html`. The same goes for `sponsors.html`.
+- Not tested on a real phone. A new page must be added to `input` in `vite.config.ts`, or the production build leaves it out.

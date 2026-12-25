@@ -22,7 +22,7 @@ export const release: Section = {
         <article id="sponsor" tabindex="-1" aria-labelledby="sponsor-title">
           <h2 class="huge" id="sponsor-title">Sponsor</h2>
           <p>We’re raising funds now for Mk. XII, our next competition car.</p>
-          <a class="release__action" href="mailto:bfr@bruinracing.org">Email bfr@bruinracing.org</a>
+          <a class="release__action" href="sponsor.html">See your logo on the car</a>
         </article>
       </div>`;
     // The page is built after the browser has already looked for the hash, so honour it here.

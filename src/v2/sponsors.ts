@@ -4,7 +4,6 @@ import { mountHeader } from './sections/header';
 import { mountFooter } from './sections/footer';
 import { DONORS, HEADLINERS, SECOND, THIRD, type Sponsor } from './data-sponsors';
 
-const EMAIL = 'bfr@bruinracing.org';
 const ALL = [...HEADLINERS, ...SECOND, ...THIRD];
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
 
@@ -37,7 +36,7 @@ main.innerHTML = `
   <section class="yours" aria-labelledby="yours-label">
     <label id="yours-label" for="yours">Next on the list</label>
     <input id="yours" type="text" placeholder="Your name here" maxlength="40" autocomplete="off" spellcheck="false" />
-    <a class="yours__action" href="mailto:${EMAIL}">Ask about sponsoring</a>
+    <a class="yours__action" href="sponsor.html">See it on the car</a>
   </section>
   <footer class="footer"></footer>`;
 mountFooter(main.querySelector('footer')!, 'home.html');
@@ -112,7 +111,7 @@ function layout() {
 input.addEventListener('input', () => {
   layout();
   const name = input.value.trim();
-  action.href = `mailto:${EMAIL}${name ? `?subject=${encodeURIComponent(`Sponsoring Bruin Formula Racing: ${name}`)}` : ''}`;
+  action.href = `sponsor.html${name ? `?name=${encodeURIComponent(name)}` : ''}`;
 });
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') action.focus();
