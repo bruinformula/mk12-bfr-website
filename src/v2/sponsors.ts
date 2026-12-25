@@ -26,10 +26,6 @@ const tier = (sponsors: Sponsor[], name: string) => `
 
 const main = document.querySelector('main')!;
 main.innerHTML = `
-  <svg class="mono" aria-hidden="true"><filter id="mono" color-interpolation-filters="sRGB">
-    <feColorMatrix type="saturate" values="0" />
-    <feComponentTransfer>${['R', 'G', 'B'].map((c) => `<feFunc${c} type="gamma" amplitude="1.03" exponent="2.4" />`).join('')}</feComponentTransfer>
-  </filter></svg>
   <section class="lineup" aria-labelledby="lineup-title">
     <h1 id="lineup-title">Bruin Formula Racing is built with help from</h1>
     ${tier(HEADLINERS, 'first')}

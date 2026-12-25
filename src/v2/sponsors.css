@@ -1,7 +1,6 @@
 /* A lineup poster made of logos. Size is the only thing that shows the tier. */
 /* The header stays at the top here: over this many logos, a fixed one would tangle with them. */
 body > header.site-header { position: absolute; }
-.mono { position: absolute; width: 0; height: 0; }
 
 .lineup { overflow-x: clip; min-height: 100svh; display: flex; flex-direction: column; gap: clamp(3rem, 5vw, 5.5rem); padding: 7rem var(--edge) 0; text-align: center; }
 .lineup h1 { text-wrap: balance; font-size: var(--reading); font-weight: 500; }
@@ -13,10 +12,10 @@ body > header.site-header { position: absolute; }
 .tier--second { --size: clamp(4rem, 6.1vw, 7.5rem); --row: clamp(2rem, 3.4vw, 4rem); --col: clamp(2.25rem, 4.6vw, 5.5rem); }
 .tier--third { --size: clamp(3rem, 4vw, 5rem); --row: clamp(1.5rem, 2.4vw, 3rem); --col: clamp(1.75rem, 3.2vw, 4rem); }
 
-/* Printed in black until picked. Multiply hides the white boxes some logo files come in. */
-.tier img { width: calc(var(--size) * var(--shape)); height: auto; max-width: 100%; mix-blend-mode: multiply; filter: url(#mono); }
+/* Always in the sponsor's own colors: many brands don't allow recoloring. Multiply hides the white boxes some logo files come in. */
+.tier img { width: calc(var(--size) * var(--shape)); height: auto; max-width: 100%; mix-blend-mode: multiply; }
 .is-picking .tier img { opacity: 0.22; }
-.is-picking .tier .is-picked img { opacity: 1; filter: none; }
+.is-picking .tier .is-picked img { opacity: 1; }
 
 .donors { max-width: 84rem; margin: 0 auto; font-size: var(--label); line-height: 1.5; text-wrap: balance; }
 

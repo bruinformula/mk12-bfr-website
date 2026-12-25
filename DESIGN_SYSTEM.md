@@ -81,7 +81,7 @@ A thin bar centered in the right margin, one segment per section, each as long a
 
 `sponsors.html`, `src/v2/sponsors.ts` and `.css`. A white lineup poster of logos where **size is the only thing that shows the tier**. No "Gold" or "Silver" labels.
 
-- Logos print in black and white. Pointing at one, or tabbing to it, brings back its real color, fades the rest, and shows its name and a sentence at the bottom. Clicking opens their site. On touch, a tap picks the logo and the link at the bottom opens the site.
+- Logos always keep their own colors, because many brands don't allow recoloring. Pointing at one, or tabbing to it, fades the rest, and shows its name and a sentence at the bottom. Clicking opens their site. On touch, a tap picks the logo and the link at the bottom opens the site.
 - Every logo in a tier covers about the same area, so a wide logo doesn't beat a tall one.
 - The header scrolls away here, so it never sits over logos.
 - "Your name here" sets whatever a company types in huge type. The text stays in the browser and only goes into the subject of the email they choose to send.
