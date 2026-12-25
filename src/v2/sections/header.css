@@ -1,0 +1,7 @@
+/* White in difference mode turns black over white, so it reads over the car, the paper and the opaque sections alike. */
+.site-header { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--edge) - 0.75rem) var(--edge); color: #fff; mix-blend-mode: difference; pointer-events: none; }
+.site-header a { pointer-events: auto; padding: 0.75rem 0; }
+.site-header__logo { font-size: var(--reading); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.03em; }
+.site-header__logo:hover { text-decoration: none; }
+.site-header nav { display: flex; gap: 2rem; }
+.site-header :focus-visible { outline-color: #fff; outline-offset: 2px; }
