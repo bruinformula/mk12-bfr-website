@@ -1,5 +1,6 @@
 import { coverEdges } from '../edges';
 import './header.css';
+import { motionOff } from '../contract';
 import { slider } from '../marker';
 import { watchPresses } from '../press';
 import { snapping } from '../scroll';
@@ -8,6 +9,7 @@ import logo from '../bfr-logo.svg?raw';
 /** `home` is the main page's address, for pages other than it. `current` is the header link for the page you're on. */
 export function mountHeader(el: HTMLElement, home = '', current = home ? 'sponsors.html' : '') {
   watchPresses();
+  document.documentElement.classList.toggle('is-still', motionOff());
   // For the keyboard: past the links, straight to the page. It shows only when tabbed to.
   const skip = document.createElement('a');
   skip.className = 'skip go';

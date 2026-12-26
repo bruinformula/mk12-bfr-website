@@ -153,4 +153,6 @@ export function mixPose(a: CarPose, b: CarPose, t: number): CarPose {
 }
 
 /** Add ?still to the URL to preview the reduced-motion version. */
-export const reducedMotion = () => new URLSearchParams(location.search).has('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** The visitor's own choice, from the button in the footer. It lasts across pages and visits. */
+export const motionOff = () => { try { return localStorage.getItem('motion') === 'off'; } catch { return false; } };
+export const reducedMotion = () => motionOff() || new URLSearchParams(location.search).has('still') || window.matchMedia('(prefers-reduced-motion: reduce)').matches;

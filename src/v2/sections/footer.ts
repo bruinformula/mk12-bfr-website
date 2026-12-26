@@ -1,4 +1,5 @@
 import './footer.css';
+import { motionOff, reducedMotion } from '../contract';
 
 const PAGE = [
   ['Design', '#design'],
@@ -38,6 +39,8 @@ export function mountFooter(el: HTMLElement, home = '', current = '') {
   // Reloading Sponsor us would throw away the visitor's logo, so there the link jumps to the contact part.
   const support = SUPPORT.map(([name, href]) => (href === current ? ['Contact us', '#contact'] : [name, href.startsWith('#') ? home + href : href]));
   el.setAttribute('role', 'contentinfo');
+  // Nothing to turn off when the visitor's device already asks for less motion.
+  const motion = motionOff() ? 'Turn motion on' : reducedMotion() ? '' : 'Turn motion off';
   el.innerHTML = `
     <div class="ascii" role="img" aria-label="The race car turning slowly, drawn in text characters"></div>
     <nav class="footer__links label" aria-label="Footer">
@@ -48,8 +51,16 @@ export function mountFooter(el: HTMLElement, home = '', current = '') {
     </nav>
     <div class="footer__end label">
       <address>Bruin Formula Racing, 580 Portola Plaza, 2730A, Los Angeles, CA 90095</address>
+      ${motion ? `<button type="button" class="key footer__motion">${motion}</button>` : ''}
       <a class="plain" href="#${home ? '' : 'hero'}">Back to top</a>
     </div>`;
+  el.querySelector('.footer__motion')?.addEventListener('click', () => {
+    try {
+      if (motionOff()) localStorage.removeItem('motion');
+      else localStorage.setItem('motion', 'off');
+    } catch { /* Storage is blocked, so the choice can't be kept. */ }
+    location.reload();
+  });
   // The text car needs all of three.js, more than the rest of a plain page put together. So it's fetched only as the
   // footer gets close.
   const car = el.querySelector<HTMLElement>('.ascii')!;

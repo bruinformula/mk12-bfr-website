@@ -82,6 +82,10 @@ a, button, .go { touch-action: manipulation; -webkit-tap-highlight-color: transp
   @view-transition { navigation: none; }
 }
 
+/* The same, for the "Turn motion off" button in the footer. */
+.is-still *, .is-still *::before, .is-still *::after { transition: none !important; }
+.is-still::view-transition-new(root) { animation: none; }
+
 /* High contrast mode swaps our colors for the visitor's. The blocks would cover the words, so lines take over. */
 @media (forced-colors: active) {
   .marker, .go::before, .site-header__block::before, .is-open nav a::after, :is(.plain, .key, :where(.footer__links a))::after { display: none !important; }

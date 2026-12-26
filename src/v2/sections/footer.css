@@ -7,5 +7,5 @@
 .footer__soon { padding: 0.35rem 0; color: #9a9a9a; }
 .footer__end { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: clamp(2.5rem, 7vh, 5rem); }
 .footer__end address { margin-right: auto; font-style: normal; color: #9a9a9a; }
-@media (max-width: 700px) { .ascii { height: 52vw; } .ascii pre { font-size: 5px; } .footer__links { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) { .footer__motion { margin-left: -0.75rem; } .ascii { height: 52vw; } .ascii pre { font-size: 5px; } .footer__links { grid-template-columns: 1fr 1fr; } }
 @media (pointer: coarse) { .footer__links a, .footer__soon { padding-block: 0.7rem; } .footer__links h2 { margin-bottom: 0.25rem; } }
