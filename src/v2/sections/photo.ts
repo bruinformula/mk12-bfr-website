@@ -55,9 +55,9 @@ export function mountPhoto(el: HTMLElement, stage: CarStage, canvas: HTMLCanvasE
       <div>
         <h2 class="huge" id="photo-title"></h2>
         <div class="photo__actions">
-          <a class="photo__main" href="mailto:${EMAIL}">Email us about sponsoring</a>
-          <button type="button" data-do="save">Save picture</button>
-          <button type="button" data-do="share" hidden>Share picture</button>
+          <a class="photo__main go" href="mailto:${EMAIL}">Email us about sponsoring</a>
+          <button type="button" class="key" data-do="save">Save picture</button>
+          <button type="button" class="key" data-do="share" hidden>Share picture</button>
         </div>
         <p class="label photo__status" role="status"></p>
       </div>
@@ -196,5 +196,5 @@ export function mountBackers(el: HTMLElement) {
     <a href="sponsors.html" aria-label="See all our sponsors">
       ${[...HEADLINERS, ...SECOND].map(({ name, logo }) => `<img src="${logo.src}" width="${logo.w}" height="${logo.h}" alt="${name.replace(/&/g, '&amp;')}" loading="lazy" style="--shape: ${Math.sqrt(logo.w / logo.h).toFixed(3)}" />`).join('')}
     </a>
-    <a class="backers__all" href="sponsors.html" tabindex="-1" aria-hidden="true">See all our sponsors</a>`;
+    <a class="backers__all plain" href="sponsors.html" tabindex="-1" aria-hidden="true">See all our sponsors</a>`;
 }

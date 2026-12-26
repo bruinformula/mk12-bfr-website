@@ -8,6 +8,7 @@ import { mountFooter } from './sections/footer';
 import { mountBackers, mountPhoto } from './sections/photo';
 import { mountPlacing, type Camera } from './sections/placing';
 import { rollTire, TIRE } from './sections/tire';
+import { colorEdges } from './edges';
 import { CarStage } from './stage';
 
 // The Sponsor us page, in progress. See PRD.md for all the scenes.
@@ -32,7 +33,7 @@ main.innerHTML = `
     <h2 class="huge" id="why-title">26th of 89.</h2>
     <div class="why__facts">
       <p>Our result at Formula SAE Michigan Electric 2026, where we finished all four dynamic events, including the 22 km endurance race.</p>
-      <p>Rivian and Northrop Grumman already back us. <a href="sponsors.html">See all our sponsors</a></p>
+      <p>Rivian and Northrop Grumman already back us. <a class="plain" href="sponsors.html">See all our sponsors</a></p>
     </div>
   </section>
   <section class="terms terms--hire on-paper" aria-labelledby="get-title">
@@ -88,11 +89,15 @@ function framed(view: Partial<CarPose>): CarPose {
   const pose = { ...BASE_POSE, fill: 1, ...view };
   // On sideways phones the controls scroll in the left column beside the car.
   if (h <= 520 && aspect > 1) return { ...pose, width: pose.width * Math.max(1.9, aspect / 1.2), shift: [0.24, 0.04] };
-  return phone ? { ...pose, width: pose.width * 0.95, shift: [0, -0.2] } : { ...pose, width: pose.width * Math.max(1, aspect / 1.5), shift: [0, -0.12] };
+  // Small phones: between the views and the controls, with nothing to spare.
+  if (phone && h < 640) return { ...pose, width: pose.width * 1.2, shift: [0, -0.165] };
+  return phone ? { ...pose, width: pose.width * 0.95, shift: [0, -0.14] } : { ...pose, width: pose.width * Math.max(1, aspect / 1.5), shift: [0, -0.12] };
 }
 
 /** Until here the letters fill the screen, corners included. */
 const BLUE_UNTIL = 0.3;
+/** The bodywork as it looks from that close. */
+const BODY_BLUE = '#3b80bb';
 
 const HOME: Partial<CarPose> = { az: 48, el: 17, width: 4.3, target: [0.16, 0.36, 0] };
 const whyPose = () => framed({ az: 62, el: 9, width: 4, target: [0.16, 0.42, 0] });
@@ -140,7 +145,8 @@ let held = framed(HOME);
 let view = HOME;
 /** True once the visitor has turned the car themselves, so a resize doesn't undo it. */
 let turned = false;
-let flight: { from: CarPose; began: number } | null = null;
+/** `to` is only for a view that has no name, such as a zoomed one. */
+let flight: { from: CarPose; to?: CarPose; began: number } | null = null;
 let press: number | null = null;
 const cameraY = scrollCamera();
 let queued = false;
@@ -156,7 +162,7 @@ function frame(now: number) {
   let more = false;
   if (flight) {
     const t = reducedMotion() ? 1 : clamp01((now - flight.began) / 900);
-    held = mixPose(flight.from, framed(view), smooth(t));
+    held = mixPose(flight.from, flight.to ?? framed(view), smooth(t));
     if (t === 1) flight = null;
     else more = true;
   }
@@ -195,17 +201,19 @@ function frame(now: number) {
   const rolled = (y - steps.help + vh) / (help.offsetHeight + vh * 0.5);
   if (reducedMotion()) rollTire(road, 0.6);
   else if (rolled > -0.5 && rolled < 1.5) rollTire(road, rolled);
-  const behindHeader = (el: HTMLElement) => {
+  const whiteAt = (line: number) => whites.some((el) => {
     const { top, bottom } = el.getBoundingClientRect();
-    return top < 40 && bottom > 40;
-  };
-  document.documentElement.classList.toggle('on-white', whites.some(behindHeader));
+    return top < line && bottom > line;
+  });
+  document.documentElement.classList.toggle('on-white', whiteAt(40));
   placing.draw(p === 1 && t < 0.02 && press === null);
   document.documentElement.classList.toggle('on-blue', p < BLUE_UNTIL);
+  const edge = (line: number) => (p < BLUE_UNTIL ? BODY_BLUE : whiteAt(line) ? '#fff' : '#000');
+  colorEdges(edge(1), edge(window.innerHeight - 1));
   place.classList.toggle('is-waiting', p < 0.97);
   reveal.style.setProperty('--cue', String(clamp01(1 - p * 12)));
   // The controls clear out before they reach the car.
-  place.style.setProperty('--shown', String(Math.min(range(p, 0.9, 1), clamp01(1 - t * 4))));
+  place.style.setProperty('--shown', String(Math.min(range(p, 0.9, 0.98), clamp01(1 - t * 4))));
   if (more) request();
 }
 
@@ -220,7 +228,8 @@ function measure() {
     // Hold the editor at full opacity through the tail of a swipe.
     reveal: Math.max(0, end - Math.round(h * 0.35)),
     leave: end + Math.max(0, place.offsetHeight - h),
-    away: why.offsetTop + Math.max(0, why.offsetHeight - h),
+    // A phone's screen runs a little long, to reach under the shrunk address bar. That isn't something to scroll through.
+    away: why.offsetTop + (why.offsetHeight - h > 120 ? why.offsetHeight - h : 0),
     help: help.offsetTop,
     flyby: flyby.offsetTop - Math.round(h * 0.3),
     contact: contact.offsetTop,
@@ -243,6 +252,24 @@ const camera: Camera = {
     turned = true;
     held = { ...held, az: held.az + dx * 0.35, el: Math.min(88, Math.max(0, held.el + dy * 0.3)) };
     request();
+  },
+  zoom(by, glide) {
+    const from = flight?.to ?? held;
+    const to = { ...from, width: Math.min(7, Math.max(0.9, from.width / by)) };
+    turned = true;
+    if (glide) flight = { from: held, to, began: performance.now() - 450 };
+    else {
+      flight = null;
+      held = { ...held, width: to.width };
+    }
+    request();
+  },
+  pinch(by, x, y, dx, dy) {
+    const middle = stage.project(held.target);
+    const before = held.width;
+    camera.zoom(by);
+    const grew = before / held.width - 1;
+    camera.pan(dx - (x - middle.x) * grew, dy - (y - middle.y) * grew);
   },
   pan(dx, dy) {
     flight = null;
@@ -281,7 +308,8 @@ assistScroll(() => {
   const [hire, , backers] = whites;
   return [
     // Let the camera pull back freely until the editor controls begin to appear.
-    [Math.round(steps.reveal * 0.9), steps.reveal],
+    // One swipe on a phone stops just short of them, so there the page carries on.
+    stage.viewport.phone ? [Math.round(steps.reveal * 0.6), steps.reveal, true] : [Math.round(steps.reveal * 0.9), steps.reveal],
     [steps.leave, why.offsetTop],
     [steps.away, hire.offsetTop],
     [Math.max(hire.offsetTop, help.offsetTop - h), help.offsetTop],
@@ -302,8 +330,11 @@ place.addEventListener('focusin', () => {
 });
 window.addEventListener('scroll', request, { passive: true });
 window.addEventListener('resize', () => {
+  // A phone's address bar coming and going changes the window, not the car's space.
+  const { w, h } = stage.viewport;
   stage.resize();
   measure();
+  if (stage.viewport.w === w && stage.viewport.h === h) return;
   if (!turned && !flight) held = framed(view);
   else held = { ...held, shift: framed(view).shift };
   request();
