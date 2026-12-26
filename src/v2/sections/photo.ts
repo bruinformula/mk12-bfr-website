@@ -29,8 +29,9 @@ export function flybyPose(p: number, aspect: number, noseOnly: boolean, wide = 1
   const end = { ...BASE_POSE, ...last };
   const [az, el] = [(end.az * Math.PI) / 180, (end.el * Math.PI) / 180];
   const reach = (end.width * wide) / aspect / LENS;
+  // It slows as it arrives. At a steady speed one turn of the wheel would carry it half a screen, then stop it dead.
   // A tall screen needs the camera further back, so the car has to start further off to look as small.
-  const togo = Math.min(130, FAR * Math.max(1, reach / 6)) * (1 - p);
+  const togo = Math.min(130, FAR * Math.max(1, reach / 6)) * (1 - p) ** 2;
   const x = reach * Math.cos(az) * Math.cos(el) + togo;
   const y = reach * Math.sin(el);
   const z = reach * Math.sin(az) * Math.cos(el);
@@ -45,6 +46,12 @@ export function flybyPose(p: number, aspect: number, noseOnly: boolean, wide = 1
     opacity: smooth(range(p, 0, 0.12)),
     pass: togo,
   };
+}
+
+/** Fixes the canvas to a place on the page, in pixels from its top, so it scrolls with it. `null`: stays on the screen. */
+export function pinTo(canvas: HTMLCanvasElement, top: number | null) {
+  canvas.style.position = top === null ? '' : 'absolute';
+  canvas.style.top = top === null ? '' : `${top}px`;
 }
 
 export function mountPhoto(el: HTMLElement, stage: CarStage, canvas: HTMLCanvasElement, placed: () => Placed) {
@@ -101,8 +108,16 @@ export function mountPhoto(el: HTMLElement, stage: CarStage, canvas: HTMLCanvasE
     return { x: (w - pw) / 2, y: (h - ph) / 2, w: pw, h: ph };
   }
 
-  /** `k`: 0 = filling the screen, 1 = in its place on the page. `past`: how far the page has scrolled beyond that. */
-  function settle(k: number, past: number) {
+  /**
+   * `k`: 0 = filling the screen, 1 = in its place on the page. From there it belongs to the page and the browser scrolls
+   * it. Moving it from here instead would leave it a frame behind the words, which looks like shaking.
+   */
+  function settle(k: number) {
+    // Browsers round scroll positions, so the last pixel may never come.
+    const landed = k > 1 - 1.5 / stage.viewport.h;
+    if (landed) k = 1;
+    pinTo(canvas, landed ? el.getBoundingClientRect().top + window.scrollY : null);
+    print.style.position = landed ? 'absolute' : '';
     const { w, h } = stage.viewport;
     const from = crop();
     const cut = smooth(range(k, 0, 0.35));
@@ -113,7 +128,7 @@ export function mountPhoto(el: HTMLElement, stage: CarStage, canvas: HTMLCanvasE
     const width = lerp(from.w, to.w, move);
     const scale = width / from.w;
     const x = lerp(from.x, to.x, move) - from.x * scale;
-    const y = lerp(from.y, to.y, move) - from.y * scale - past;
+    const y = lerp(from.y, to.y, move) - from.y * scale;
     const [ix, iy] = [from.x * cut, from.y * cut];
     canvas.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
     canvas.style.clipPath = `inset(${iy}px ${ix}px)`;
@@ -122,10 +137,12 @@ export function mountPhoto(el: HTMLElement, stage: CarStage, canvas: HTMLCanvasE
     print.style.transform = `translate(${x + ix * scale}px, ${y + iy * scale}px)`;
     print.style.width = `${(w - ix * 2) * scale}px`;
     print.style.height = `${(h - iy * 2) * scale}px`;
-    text.style.opacity = String(range(k, 0.6, 1));
+    // Any earlier and the words, which move with the page, would run up into the shrinking picture.
+    text.classList.toggle('is-in', k > 0.95);
   }
 
   function release() {
+    print.style.position = '';
     canvas.style.transform = canvas.style.clipPath = '';
     print.style.display = 'none';
   }

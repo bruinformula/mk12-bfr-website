@@ -5,7 +5,7 @@ import { BASE_POSE, clamp01, lerp, mixPose, range, reducedMotion, smooth, type C
 import { COSTS } from './data-costs';
 import { mountHeader } from './sections/header';
 import { mountFooter } from './sections/footer';
-import { mountBackers, mountPhoto } from './sections/photo';
+import { mountBackers, mountPhoto, pinTo } from './sections/photo';
 import { mountPlacing, type Camera } from './sections/placing';
 import { rollTire, TIRE } from './sections/tire';
 import { colorEdges } from './edges';
@@ -187,11 +187,10 @@ function frame(now: number) {
   if (inPhoto) {
     const run = freeze - steps.flyby;
     stage.render(photo.pose(run > 0 && !reducedMotion() ? (y - steps.flyby) / run : 1));
-    photo.settle(reducedMotion() ? 1 : clamp01((y - freeze) / vh), reducedMotion() ? y - steps.contact : Math.max(0, window.scrollY - steps.contact));
+    photo.settle(reducedMotion() ? 1 : clamp01((y - freeze) / vh));
   } else {
     photo.release();
-    const gone = Math.max(0, window.scrollY - steps.away);
-    if (gone) canvas.style.transform = `translateY(${-gone}px)`;
+    pinTo(canvas, window.scrollY > steps.away ? steps.away : null);
     if (p < 1) stage.render(revealPose(p));
     else {
       stage.render(reducedMotion() ? (t < 0.5 ? from : next) : mixPose(from, next, smooth(t)));
@@ -323,7 +322,11 @@ measure();
 if (location.hash === '#contact') window.addEventListener('load', () => contact.scrollIntoView(), { once: true });
 request();
 // Hold the first picture until the letters are in our typeface, so they don't change shape on a screen full of them.
-Promise.race([placing.ready, new Promise((done) => setTimeout(done, 1500))]).then(() => document.documentElement.classList.remove('is-loading'));
+Promise.race([placing.ready, new Promise((done) => setTimeout(done, 1500))]).then(() => {
+  document.documentElement.classList.remove('is-loading');
+  // Off the visitor's path: they are still looking at the first picture.
+  setTimeout(() => stage.warmFlyby(), 600);
+});
 // The controls can't be seen during the reveal, so tabbing into them goes straight there.
 place.addEventListener('focusin', () => {
   if (window.scrollY < steps.reveal - 1) window.scrollTo(0, steps.reveal);
