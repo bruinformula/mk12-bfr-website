@@ -1,20 +1,59 @@
 /* White in difference mode turns black over white, so it reads over the car, the paper and the opaque sections alike. */
-.site-header { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--edge) - 0.75rem) var(--edge); color: #fff; mix-blend-mode: difference; pointer-events: none; }
+.site-header { display: flex; align-items: center; justify-content: space-between; padding: calc(var(--edge) - 0.75rem) var(--edge); color: #fff; mix-blend-mode: difference; pointer-events: none; transition: transform 0.35s var(--ease); }
+/* Only moved out of sight, not hidden, so tabbing back into it brings it back.
+   Far out of sight: iPhones draw the page behind the clock too, above what we think of as the top. */
+.site-header.is-away:not(.is-open, :has(:focus-visible)) { transform: translateY(calc(-100% - 8rem)); }
 .site-header a { pointer-events: auto; padding: 0.75rem 0; }
-.site-header__logo { font-size: var(--reading); font-weight: 800; font-stretch: 125%; line-height: 1; letter-spacing: -0.03em; }
-.site-header__logo:hover { text-decoration: none; }
-.site-header nav { display: flex; gap: 2rem; }
+.site-header a:hover { text-decoration: none; }
+/* The negative margin lets the logo be taller than the links without making the bar taller. */
+.site-header .site-header__logo { padding: 0.25rem 0; margin: -0.75rem 0; }
+.site-header__logo svg { display: block; height: 2.75rem; width: auto; }
 .site-header :focus-visible { outline-color: #fff; outline-offset: 2px; }
-.site-header [aria-current] { text-decoration: underline; text-underline-offset: 0.3em; }
 .site-header__menu { display: none; }
 
-@media (max-width: 700px) {
-  .site-header__menu { display: block; min-height: 44px; padding: 0.4rem 0; border: 0; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
-  .site-header nav { display: none; }
+/* The links touch, so there is no dead space between them and the block never loses the mouse. */
+.site-header nav, .site-header nav div { display: flex; align-items: center; }
+.site-header nav { position: relative; isolation: isolate; gap: 1.25rem; }
+.site-header nav a { display: grid; align-items: center; height: 2.75rem; padding: 0 0.95rem; mix-blend-mode: difference; }
+/* The one that asks for something is solid from the start. It empties when you point at it. */
+.site-header nav .site-header__block { position: relative; mix-blend-mode: normal; margin-left: 0.5rem; box-shadow: inset 0 0 0 2px #fff; font-weight: 700; }
+.site-header__block::before { content: ''; position: absolute; inset: 0; background: #fff; transition: clip-path 0.22s var(--ease); }
+.site-header__block span { mix-blend-mode: difference; }
+.site-header__block:is(:hover, :focus-visible)::before { clip-path: inset(0 0 100%); }
+/* Rests as a line under the page you're on. Rises when you point. */
+.site-header .marker { clip-path: inset(calc(100% - 3px) 0.95rem 0); }
+.site-header .marker.is-up { clip-path: inset(0); }
+.site-header .marker.is-down { clip-path: inset(3px); transition-duration: 0.06s; }
+
+/* Back from being away, it brings its own ground, so it never lies across a headline.
+   Never change the top padding here: the logo has to land exactly where it rests at the top of the page. */
+.site-header.is-solid:not(.is-open) { padding-bottom: min(0.75rem, calc(var(--edge) - 0.75rem)); background: #000; mix-blend-mode: normal; }
+/* The black carries on up behind an iPhone's clock. */
+.site-header.is-solid:not(.is-open)::before { content: ''; position: absolute; inset: auto 0 100%; height: 8rem; background: inherit; }
+
+@media (max-width: 900px) {
+  .site-header__menu { display: block; min-height: 44px; padding: 0 1rem; border: 0; background: #fff; color: #000; font-weight: 700; cursor: pointer; pointer-events: auto; }
+  .site-header nav, .site-header .marker { display: none; }
   .has-menu { overflow: hidden; }
   /* Doubled to win over each page's own header rules, and above the progress bar. */
-  body > .site-header.site-header.is-open { position: fixed; z-index: 11; inset: 0; height: 100vh; height: 100dvh; flex-wrap: wrap; align-content: flex-start; background: #000; color: #fff; mix-blend-mode: normal; pointer-events: auto; overflow-y: auto; }
-  .is-open nav { display: grid; flex-basis: 100%; gap: 0; margin-top: 2rem; font-size: min(var(--huge), 11svh); font-weight: 600; font-stretch: 115%; line-height: 1; letter-spacing: -0.035em; }
-  .is-open nav a { padding: 0.12em 0; }
-  .is-open nav [aria-current] { text-decoration-thickness: 3px; text-underline-offset: 0.12em; }
+  body > .site-header.site-header.is-open { position: fixed; z-index: 11; inset: 0; height: 100vh; height: 100dvh; flex-wrap: wrap; align-content: flex-start; background: #000; color: #fff; mix-blend-mode: normal; pointer-events: auto; overflow-y: auto; transition: none; animation: menu-in 0.3s var(--ease); }
+  .is-open nav { display: grid; flex-basis: 100%; gap: 1.5rem; margin-top: 1.5rem; font-size: min(var(--huge), 8svh); font-weight: 600; font-stretch: 115%; line-height: 1; letter-spacing: -0.035em; }
+  .is-open nav div { display: grid; justify-items: start; gap: 0; }
+  .is-open nav div + div { font-weight: inherit; }
+  .site-header.is-open nav { isolation: auto; }
+  .site-header.is-open nav a { position: relative; display: block; height: auto; margin: 0; padding: 0.12em 0; box-shadow: none; mix-blend-mode: normal; font-weight: inherit; }
+  .is-open nav a::before { display: none; }
+  .is-open nav a::after { content: ''; position: absolute; inset: 0 -0.15em; background: #fff; mix-blend-mode: difference; clip-path: inset(100% 0 0); transition: clip-path 0.22s var(--ease); }
+  .is-open nav [aria-current]::after { clip-path: inset(calc(100% - 4px) 0.15em 0); }
+  .is-open nav a:is(.is-pressed, :focus-visible)::after { clip-path: inset(0); }
+  .is-open nav a.is-pressed { scale: none; }
+}
+/* Sideways phones: the two groups sit side by side, so every link fits. */
+@media (max-width: 900px) and (max-height: 520px) {
+  .is-open nav { grid-template-columns: 1fr 1fr; align-items: start; }
+}
+@keyframes menu-in { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .site-header, .site-header * { transition: none !important; }
+  body > .site-header.site-header.is-open { animation: none; }
 }

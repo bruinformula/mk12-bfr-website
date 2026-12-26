@@ -15,14 +15,19 @@ export function scrollCamera() {
   };
 }
 
-/** Only the gaps between screens snap. Leave each screen's own animation free. */
-export function assistScroll(transitions: () => [start: number, end: number][]) {
+let settling = false;
+/** Whether the page is moving by itself, onto the nearest screen. */
+export const snapping = () => settling;
+
+/** Only the gaps between screens snap. Leave each screen's own animation free. An `onward` gap is only ever finished, never undone. */
+export function assistScroll(transitions: () => [start: number, end: number, onward?: boolean][]) {
   // A passive wheel event may arrive after the compositor has already moved.
   let settled = window.scrollY;
   let gesture = false;
   let pending: number | undefined;
   const begin = () => {
     window.clearTimeout(pending);
+    settling = false;
     gesture = true;
   };
   const cancel = () => {
@@ -36,20 +41,32 @@ export function assistScroll(transitions: () => [start: number, end: number][]) 
   window.addEventListener('touchmove', begin, { passive: true });
   window.addEventListener('pointerdown', cancel);
   window.addEventListener('keydown', cancel);
-  window.addEventListener('resize', cancel);
+  // On phones the address bar shrinks mid-swipe, which also counts as a resize. Only a new width is a new layout.
+  let width = window.innerWidth;
+  window.addEventListener('resize', () => {
+    if (window.innerWidth !== width) cancel();
+    width = window.innerWidth;
+  });
   document.addEventListener('scrollend', () => {
+    settling = false;
     const moved = window.scrollY - settled;
     settled = window.scrollY;
     if (!gesture) return;
     cancel();
+    // A phone moves the page to show the field being typed in. That isn't a swipe.
+    if (document.activeElement?.matches('input[type=text]')) return;
     if (!moved || reducedMotion() || (window.visualViewport?.scale ?? 1) !== 1) return;
     const bottom = document.documentElement.scrollHeight - window.innerHeight;
-    for (const [start, next] of transitions()) {
+    for (const [start, next, onward] of transitions()) {
       const end = Math.min(next, bottom);
       if (settled <= start || settled >= end) continue;
+      if (onward && moved < 0) break;
       const halfway = (start + end) / 2;
-      const forward = settled === halfway ? moved > 0 : settled > halfway;
-      const snap = () => window.scrollTo({ top: forward ? end : start, behavior: 'smooth' });
+      const forward = onward || (settled === halfway ? moved > 0 : settled > halfway);
+      const snap = () => {
+        settling = true;
+        window.scrollTo({ top: forward ? end : start, behavior: 'smooth' });
+      };
       // Give successive wheel ticks time to add up before reversing direction.
       if (forward === (moved > 0)) snap();
       else pending = window.setTimeout(snap, 200);

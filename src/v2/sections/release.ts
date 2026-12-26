@@ -17,12 +17,12 @@ export const release: Section = {
         <article id="join" tabindex="-1" aria-labelledby="join-title">
           <h2 class="huge" id="join-title">Join</h2>
           <p>Every major and every year is welcome. No applications, no interviews.</p>
-          <a class="release__action" href="https://www.bruinformula.com/join">How to join</a>
+          <a class="release__action go" href="https://www.bruinformula.com/join">How to join</a>
         </article>
         <article id="sponsor" tabindex="-1" aria-labelledby="sponsor-title">
           <h2 class="huge" id="sponsor-title">Sponsor</h2>
           <p>We’re raising funds now for Mk. XII, our next competition car.</p>
-          <a class="release__action" href="sponsor.html">See your logo on the car</a>
+          <a class="release__action go" href="sponsor.html">See your logo on the car</a>
         </article>
       </div>`;
     // Let native fragment navigation focus either choice while keeping both in view.

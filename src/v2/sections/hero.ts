@@ -40,7 +40,7 @@ export const hero: Section = {
         <video muted loop playsinline preload="auto" aria-hidden="true" tabindex="-1" src="/media/hero.mp4"></video>
       </div>
       <p class="hero__note label">Placeholder for track video</p>
-      <button class="hero__toggle label" type="button" hidden>Pause video</button>
+      <button class="hero__toggle key label" type="button" hidden>Pause video</button>
       <div class="hero__text">
         <h1 class="huge">Bruin Formula Racing</h1>
         <p>We design, build and race an electric car at UCLA.</p>

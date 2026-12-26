@@ -1,6 +1,7 @@
 import './base.css';
 import { assistScroll, scrollCamera } from './scroll';
 import { BASE_POSE, clamp01, mixPose, reducedMotion, smooth, type CarPose, type PoseKey, type Section } from './contract';
+import { colorEdges } from './edges';
 import { CarStage } from './stage';
 import { mountHeader } from './sections/header';
 import { mountProgress } from './sections/progress';
@@ -119,6 +120,7 @@ function frame(now: number) {
   const last = nodes[nodes.length - 1];
   canvas.style.transform = `translateY(${-Math.max(0, window.scrollY - (last.top + last.height - vh))}px)`;
   document.documentElement.classList.toggle('on-paper', pose.paper > 0.5);
+  colorEdges(pose.paper > 0.5 ? '#fff' : '#000');
   const covered = nodes.some((n) => n.section.opaque && y >= n.top && y + vh < n.top + n.height);
   if (!covered) stage.render(pose);
   nodes.forEach((n) => {

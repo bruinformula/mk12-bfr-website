@@ -1,6 +1,7 @@
 import './base.css';
 import './sponsors.css';
 import { mountHeader } from './sections/header';
+import { followEdges } from './edges';
 import { mountFooter } from './sections/footer';
 import { DONORS, HEADLINERS, SECOND, THIRD, type Sponsor } from './data-sponsors';
 
@@ -36,10 +37,11 @@ main.innerHTML = `
   <section class="yours" aria-labelledby="yours-label">
     <label id="yours-label" for="yours">Next on the list</label>
     <input id="yours" type="text" placeholder="Your name here" maxlength="40" autocomplete="off" spellcheck="false" />
-    <a class="yours__action" href="sponsor.html">See it on the car</a>
+    <a class="go" href="sponsor.html">See it on the car</a>
   </section>
   <footer class="footer"></footer>`;
 mountFooter(main.querySelector('footer')!, '/');
+followEdges();
 
 const lineup = main.querySelector<HTMLElement>('.lineup')!;
 const about = main.querySelector<HTMLElement>('.about')!;
@@ -59,7 +61,7 @@ function show(i: number) {
   const site = s.href ? new URL(s.href).hostname.replace(/^www\./, '') : '';
   about.innerHTML = `
     <p><strong>${esc(s.name)}</strong>${s.about ? ` ${esc(s.about)}` : ''}</p>
-    ${site ? `<a href="${s.href}" target="_blank" rel="noopener" tabindex="-1">${site}</a>` : ''}`;
+    ${site ? `<a class="plain" href="${s.href}" target="_blank" rel="noopener" tabindex="-1">${site}</a>` : ''}`;
 }
 show(-1);
 
@@ -104,7 +106,7 @@ function fit(el: HTMLElement, text: string, max: number) {
 }
 
 const input = main.querySelector<HTMLInputElement>('#yours')!;
-const action = main.querySelector<HTMLAnchorElement>('.yours__action')!;
+const action = main.querySelector<HTMLAnchorElement>('.yours .go')!;
 function layout() {
   fit(input, input.value || input.placeholder, innerHeight * 0.2);
 }

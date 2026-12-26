@@ -9,8 +9,7 @@
 .hero__text h1 { max-width: 7em; margin-left: -0.05em; }
 .hero__text p { width: 17em; flex: none; text-wrap: balance; }
 .hero__note, .hero__toggle { position: absolute; top: calc(var(--edge) + 3.25rem); left: var(--edge); }
-.hero__toggle { padding: 0.75rem 0; color: #fff; background: none; border: 0; font-family: inherit; cursor: pointer; }
-.hero__toggle:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+.hero__toggle.key { position: absolute; margin-left: -0.75rem; color: #fff; }
 /* The cut: no fade. Transparent, so nothing wipes across the car when it appears. */
 #hero.is-cut { background: none; }
 #hero.is-cut .pin { visibility: hidden; }

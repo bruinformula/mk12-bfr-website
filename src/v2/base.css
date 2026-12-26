@@ -10,23 +10,103 @@
   --reading: clamp(1.0625rem, 1.35vw, 1.375rem);
   --label: 0.9375rem;
   --edge: clamp(1.25rem, 3vw, 3rem);
+  /* Quick to start, soft to stop, and never past the end: nothing bounces. */
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @media (max-width: 700px) { :root { --poster: 17.5vw; } }
 /* --ground and --ink flip together when the car is a drawing on white paper. */
 .on-paper { --ground: #fff; --ink: #000; }
 
 * { box-sizing: border-box; margin: 0; }
+/* Buttons set their own display, which would otherwise show them while hidden. */
+[hidden] { display: none !important; }
 html { background: var(--ground); }
 body { color: var(--ink); font: 400 var(--reading) / 1.4 'Mona Sans', Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; }
 a { color: inherit; text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 0.3em; }
 :focus-visible { outline: 2px solid var(--yellow); outline-offset: 6px; }
 .on-paper :focus-visible { outline-color: var(--blue); }
+
+/* Tabbing backwards never leaves the focused thing under the header. */
+:is(main, footer) :is(a, button, input) { scroll-margin-top: 5rem; }
+main:focus { outline: none; }
+.skip.skip { position: fixed; z-index: 20; top: 0.75rem; left: var(--edge); }
+/* Further than its own height, because iPhones also show what's just above the page, behind the clock. */
+.skip:not(:focus) { transform: translateY(-12rem); }
+
+/* ---------- Clicks ---------- */
+/* One rule for everything you can click: a line marks it, and the line rises into a solid block when you point at it. */
+/* Everything presses in at once and lets go slower. `press.ts` sets the class. */
+a, button, .go { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale 0.35s var(--ease); }
+.is-pressed { scale: 0.96; transition-duration: 0.06s; }
+
+/* `plain` is a link. `key` is a button in a group: no line until you point at it, solid while it's chosen. */
+/* The block flips whatever is under it, black to white and white to black, so the words flip exactly where it has reached. */
+.plain, .key, .footer__links a { position: relative; display: inline-block; text-decoration: none; }
+.key { min-height: 2.25rem; padding: 0.4rem 0.75rem; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.plain { padding: 0.3rem 0; }
+:is(.plain, .key, :where(.footer__links a))::after { content: ''; position: absolute; inset: 0; background: #fff; mix-blend-mode: difference; pointer-events: none; clip-path: inset(100% 0 0); transition: clip-path 0.22s var(--ease); }
+:is(.plain, :where(.footer__links a))::after { inset-inline: -0.4em; }
+.plain::after { clip-path: inset(calc(100% - 2px) 0.4em 0); }
+.key:is([aria-pressed='true'], .is-chosen)::after, :is(.plain, .key, :where(.footer__links a)):focus-visible::after { clip-path: inset(0); }
+/* Pressed: the block itself sinks. Scaling would break the blending on white. */
+:is(.plain, .key, :where(.footer__links a)).is-pressed { scale: none; }
+:is(.plain, .key, :where(.footer__links a)).is-pressed.is-pressed::after { clip-path: inset(3px); transition-duration: 0.05s; }
+.key:disabled { cursor: default; opacity: 0.45; }
+.key:disabled::after { display: none; }
+
+/* The main action on a screen. The only yellow block. Black rises through it. */
+.go { position: relative; isolation: isolate; display: inline-block; padding: 0.7rem 1.1rem; background: var(--yellow); box-shadow: inset 0 0 0 2px var(--yellow); color: #000; font-weight: 650; cursor: pointer; transition: scale 0.35s var(--ease), color 0.12s 0.04s; }
+.go::before { content: ''; position: absolute; z-index: -1; inset: 2px; background: #000; clip-path: inset(100% 0 0); transition: clip-path 0.22s var(--ease); }
+
+@media (hover: hover) {
+  a:is(.plain, .go):hover, .footer__links a:hover { text-decoration: none; }
+  :is(.plain, .key, :where(.footer__links a)):hover::after { clip-path: inset(0); }
+  .go:hover { color: var(--yellow); }
+  .go:hover::before { clip-path: inset(0); }
+}
+
+/* `marker.ts` moves this between the choices in a group. The words need `mix-blend-mode: difference`. */
+.marker { position: absolute; left: 0; top: 0; background: #fff; opacity: 0; pointer-events: none; }
+.marker.is-shown { opacity: 1; }
+.marker.is-ready { transition: transform 0.28s var(--ease), width 0.28s var(--ease), height 0.28s var(--ease), clip-path 0.22s var(--ease), opacity 0.12s; }
+
+/* The next page wipes up over this one. A wipe, not a fade: halfway between black and white is an unreadable gray. */
+@view-transition { navigation: auto; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: page-in 0.4s var(--ease); }
+@keyframes page-in { from { clip-path: inset(100% 0 0); } to { clip-path: inset(0); } }
+@media (prefers-reduced-motion: reduce) {
+  a, button, .go, .go::before, :is(.plain, .key, :where(.footer__links a))::after, .marker.is-ready { transition: none; }
+  .is-pressed.is-pressed { scale: none; }
+  @view-transition { navigation: none; }
+}
+
+/* High contrast mode swaps our colors for the visitor's. The blocks would cover the words, so lines take over. */
+@media (forced-colors: active) {
+  .marker, .go::before, .site-header__block::before, .is-open nav a::after, :is(.plain, .key, :where(.footer__links a))::after { display: none !important; }
+  .site-header, .site-header * { mix-blend-mode: normal !important; }
+  .plain, .footer__links a, .site-header [aria-current], .explore .is-now { text-decoration: underline; text-underline-offset: 0.3em; }
+  .go, .site-header__block, .site-header__menu, .switches i { border: 2px solid; }
+  [aria-pressed='true'], .teams li a:hover { outline: 2px solid Highlight; outline-offset: -2px; }
+  .switches i::after { background: ButtonText !important; }
+  .switches [aria-checked='true'] i { background: Highlight; }
+}
+
 ul, ol { list-style: none; padding: 0; }
 img, video { display: block; max-width: 100%; }
 
-#car { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+/* The small height, so the car holds still while a phone's address bar slides in and out. */
+#car { position: fixed; inset: 0 0 auto; width: 100%; height: 100vh; height: 100svh; z-index: 0; }
 main { position: relative; z-index: 1; }
+/* Room for a thumb: the space round an underlined link counts as part of it. */
+@media (pointer: coarse) {
+  .plain::before { content: ''; position: absolute; inset: -0.4rem -0.4em; }
+}
+/* See edges.ts. */
+.edge { position: fixed; z-index: 2; left: 0; width: 100%; height: 6px; pointer-events: none; }
+.edge.is-top { top: 0; }
+.edge.is-bottom { bottom: 0; }
 body > header { position: fixed; z-index: 10; inset: 0 0 auto; }
 
 .section { position: relative; height: calc(var(--length) * 100vh); height: calc(var(--length) * 100svh); }
