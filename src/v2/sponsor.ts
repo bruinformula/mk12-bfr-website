@@ -1,4 +1,5 @@
 import './base.css';
+import { assistScroll, scrollCamera } from './scroll';
 import './sponsor.css';
 import { BASE_POSE, clamp01, lerp, mixPose, range, reducedMotion, smooth, type CarPose } from './contract';
 import { COSTS } from './data-costs';
@@ -83,8 +84,10 @@ const whites = [...main.querySelectorAll<HTMLElement>('.on-paper')];
 
 /** Fits a view to the screen, leaving the bottom to the controls. */
 function framed(view: Partial<CarPose>): CarPose {
-  const { phone, aspect } = stage.viewport;
+  const { phone, aspect, h } = stage.viewport;
   const pose = { ...BASE_POSE, fill: 1, ...view };
+  // On sideways phones the controls scroll in the left column beside the car.
+  if (h <= 520 && aspect > 1) return { ...pose, width: pose.width * Math.max(1.9, aspect / 1.2), shift: [0.24, 0.04] };
   return phone ? { ...pose, width: pose.width * 0.95, shift: [0, -0.2] } : { ...pose, width: pose.width * Math.max(1, aspect / 1.5), shift: [0, -0.12] };
 }
 
@@ -139,8 +142,7 @@ let view = HOME;
 let turned = false;
 let flight: { from: CarPose; began: number } | null = null;
 let press: number | null = null;
-let y = window.scrollY;
-let last = 0;
+const cameraY = scrollCamera();
 let queued = false;
 
 function request() {
@@ -164,13 +166,9 @@ function frame(now: number) {
     if (t === 1) press = null;
     else more = true;
   }
-  // A little follow-through on the scroll, the same at any frame rate.
-  const goal = window.scrollY;
-  const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
   const vh = stage.viewport.h;
-  y = reducedMotion() || Math.abs(goal - y) < 0.5 || Math.abs(goal - y) > vh * 2.5 ? goal : y + (goal - y) * (1 - Math.exp(-dt * 15));
-  if (y !== goal) more = true;
-  last = more ? now : 0;
+  const y = cameraY(now, vh);
+  if (y !== window.scrollY) more = true;
 
   // How far through the reveal, then how far on the way to the next scene.
   const p = steps.reveal ? clamp01(y / steps.reveal) : 1;
@@ -219,11 +217,12 @@ function measure() {
   // Hold still for the tire only where everything fits. Otherwise the words would stop halfway under the header.
   help.style.height = helpPin.offsetHeight > h + 1 ? 'auto' : '';
   steps = {
-    reveal: end,
+    // Hold the editor at full opacity through the tail of a swipe.
+    reveal: Math.max(0, end - Math.round(h * 0.35)),
     leave: end + Math.max(0, place.offsetHeight - h),
     away: why.offsetTop + Math.max(0, why.offsetHeight - h),
     help: help.offsetTop,
-    flyby: flyby.offsetTop,
+    flyby: flyby.offsetTop - Math.round(h * 0.3),
     contact: contact.offsetTop,
   };
 }
@@ -277,6 +276,20 @@ const placing = mountPlacing(place, stage, camera, {
 
 mounted = true;
 photo.describe();
+assistScroll(() => {
+  const h = stage.viewport.h;
+  const [hire, , backers] = whites;
+  return [
+    // Let the camera pull back freely until the editor controls begin to appear.
+    [Math.round(steps.reveal * 0.9), steps.reveal],
+    [steps.leave, why.offsetTop],
+    [steps.away, hire.offsetTop],
+    [Math.max(hire.offsetTop, help.offsetTop - h), help.offsetTop],
+    [Math.max(help.offsetTop, flyby.offsetTop - h), flyby.offsetTop],
+    [steps.contact - h, steps.contact],
+    [Math.max(steps.contact, backers.offsetTop - h), backers.offsetTop],
+  ];
+});
 measure();
 // The page is built after the browser has already looked for the hash, so honor it here.
 if (location.hash === '#contact') window.addEventListener('load', () => contact.scrollIntoView(), { once: true });

@@ -1,5 +1,5 @@
 import './build.css';
-import { range, reducedMotion, type AnchorName, type Section, type Stage } from '../contract';
+import { range, reducedMotion, type AnchorName, type Section, type Stage, type Viewport } from '../contract';
 
 interface Callout {
   anchor: AnchorName;
@@ -22,12 +22,15 @@ const CALLOUTS: Callout[] = [
 const START = 0.34;
 const END = 0.86;
 
+// Match the short landscape layout in build.css.
+const shortLandscape = (vp: Viewport) => vp.h <= 620 && vp.aspect >= 1;
+
 let pinEl: HTMLElement;
 let svg: SVGSVGElement;
 let items: { c: Callout; el: HTMLElement; line: SVGPathElement; dot: SVGCircleElement }[] = [];
 
 function place(stage: Stage, shown: (i: number) => number, top: number) {
-  const { phone } = stage.viewport;
+  const single = stage.viewport.phone || shortLandscape(stage.viewport);
   items.forEach(({ c, el, line, dot }, i) => {
     const k = shown(i);
     el.classList.toggle('is-on', k > 0);
@@ -36,10 +39,10 @@ function place(stage: Stage, shown: (i: number) => number, top: number) {
     line.style.display = dot.style.display = on ? '' : 'none';
     if (!on) return;
     const r = el.getBoundingClientRect();
-    // Leaders run level from the label, then straight to the part. On phones they rise from the label.
-    const from = phone ? { x: r.left + 12, y: r.top - top - 8 } : { x: c.side === 'left' ? r.right + 12 : r.left - 12, y: r.top - top + 10 };
+    // A single leader rises from its label. In columns the leaders start horizontally.
+    const from = single ? { x: r.left + 12, y: r.top - top - 8 } : { x: c.side === 'left' ? r.right + 12 : r.left - 12, y: r.top - top + 10 };
     const ay = a.y - top;
-    const elbow = phone ? { x: from.x, y: from.y - 18 } : { x: from.x + (c.side === 'left' ? 28 : -28), y: from.y };
+    const elbow = single ? { x: from.x, y: from.y - 18 } : { x: from.x + (c.side === 'left' ? 28 : -28), y: from.y };
     const first = Math.hypot(elbow.x - from.x, elbow.y - from.y);
     const total = first + Math.hypot(a.x - elbow.x, ay - elbow.y);
     line.setAttribute('d', `M${from.x} ${from.y}L${elbow.x} ${elbow.y}L${a.x} ${ay}`);
@@ -56,17 +59,19 @@ export const build: Section = {
   name: 'Build',
   length: 4,
   poses(vp) {
+    const portraitPhone = vp.phone && vp.aspect < 1;
+    const besideText = shortLandscape(vp);
     const base = {
       paper: 1,
       az: 40,
       el: 20,
-      width: vp.phone ? 4.3 : Math.max(7.2, 4.2 * vp.aspect),
+      width: besideText ? Math.max(9, 5.4 * vp.aspect) : portraitPhone ? 4.3 : Math.max(7.2, 4.2 * vp.aspect),
       target: [0.1, 0.45, 0] as [number, number, number],
-      shift: [0, vp.phone ? -0.14 : -0.1] as [number, number],
+      shift: (besideText ? [0.24, -0.08] : [0, portraitPhone ? -0.14 : -0.1]) as [number, number],
     };
     if (reducedMotion()) return [{ at: 0, ...base, explode: 1 }];
     return [
-      { at: 0, ...base, width: base.width * 0.78 },
+      { at: 0, ...base, width: base.width * 0.85 },
       { at: 0.3, ...base, explode: 1 },
       { at: 1, ...base, explode: 1 },
     ];
@@ -102,7 +107,7 @@ export const build: Section = {
     const { phone, h } = stage.viewport;
     const leaving = 1 - range(-top, 0, h * 0.25);
     svg.style.opacity = String(top > 2 ? 0 : leaving);
-    if (phone) {
+    if (phone || shortLandscape(stage.viewport)) {
       // One at a time, in the same spot, so the eye never has to hunt.
       const step = reducedMotion() ? range(p, 0, 1) : range(p, 0.3, 0.97);
       const current = step <= 0 && !reducedMotion() ? -1 : Math.min(n - 1, Math.floor(step * n));

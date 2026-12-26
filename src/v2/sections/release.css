@@ -5,10 +5,15 @@
 .release__choices article { scroll-margin-top: 6rem; outline: none; }
 .release__choices h2 { margin-left: -0.05em; }
 .release__choices p { max-width: 23em; margin-top: 1.5rem; text-wrap: pretty; }
-.release__action { display: inline-block; margin-top: 0.75rem; padding: 0.5rem 0; font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
+.release__action { display: inline-flex; align-items: center; min-height: 44px; margin-top: 0.75rem; padding: 0.5rem 0; font-weight: 600; text-decoration: underline; text-decoration-color: var(--yellow); text-decoration-thickness: 2px; text-underline-offset: 0.35em; }
 .release__action:hover { text-decoration-color: currentColor; }
-@media (max-width: 700px) {
+@media (max-width: 700px) and (max-aspect-ratio: 1/1) {
   .release__choices { grid-template-columns: 1fr; gap: 2.25rem; }
   .release__choices p { margin-top: 0.75rem; }
   .release__action { margin-top: 0.25rem; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .release__choices h2 { font-size: min(var(--huge), 10svh); }
+  .release__choices p { margin-top: 0.5rem; }
+  .release__action { margin-top: 0; }
 }

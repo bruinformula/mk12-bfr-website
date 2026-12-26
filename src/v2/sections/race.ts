@@ -1,6 +1,6 @@
 import './race.css';
 import { BASE_POSE, clamp01, range, reducedMotion, smooth, type CarPose, type Section, type Viewport } from '../contract';
-import { headingAt, lazyHeadingAt, TYRE_RADIUS } from '../course';
+import { headingAt, lazyHeadingAt, paceThroughCorners, TYRE_RADIUS } from '../course';
 
 interface Finish {
   car: string;
@@ -33,17 +33,10 @@ const RESULTS: Result[] = [
   },
 ];
 
-/** The stretch of the lap each result is on screen for. */
-const WINDOWS = [
-  [0, 0.34],
-  [0.38, 0.63],
-  [0.67, 1],
-];
+/** Cut directly between results, even when scrolling pauses on the boundary. */
+const CUTS = [0, 0.38, 0.67];
 /** The held frame for each result when motion is reduced. */
 const STILLS = [0.17, 0.5, 0.92];
-
-/** Where the held frames change over. */
-const CUTS = WINDOWS.map(([from]) => from);
 
 const LENGTH = 5;
 /** Progress runs on past 1 while the section scrolls away. */
@@ -51,10 +44,11 @@ const EXIT = 1 / (LENGTH - 1);
 /** Metres per section. Picked so the wheels finish a whole turn just as the car stops, and nothing jumps when the lap ends. */
 const SPEED = (84 * 2 * Math.PI * TYRE_RADIUS) / (1 + EXIT / 2);
 
-/** Constant speed all the way round, then braking to a stop as the section leaves. */
+/** The straights keep the same pace on entry and exit, then brake to a stop. */
 const lapAt = (p: number) => {
-  const over = Math.min(EXIT, Math.max(0, p - 1));
-  return SPEED * (Math.min(1, p) + over - (over * over) / (2 * EXIT));
+  if (p <= 1) return paceThroughCorners(SPEED * p);
+  const over = Math.min(EXIT, p - 1);
+  return SPEED * (1 + over - (over * over) / (2 * EXIT));
 };
 
 /** progress, az behind the lagging heading, el, width, target x, target y, shift x, shift y */
@@ -106,22 +100,25 @@ function between(shots: Shot[], p: number): Float64Array {
 }
 
 function lapPose(p: number, vp: Viewport): CarPose {
-  const phone = vp.aspect < 1;
-  const s = between(phone ? TALL : WIDE, p);
+  const tall = vp.aspect <= 1;
+  const sideways = vp.h <= 520 && !tall;
+  const s = between(tall ? TALL : WIDE, p);
   const lap = lapAt(p);
-  // The camera turns with the course, not with the car, so you see the car rotate into every corner.
+  // Follow some of the steering so the slalom doesn't swing the car all the way across the frame.
   const lag = ((lazyHeadingAt(lap) - headingAt(lap)) * 180) / Math.PI;
+  // Leave space for the wing as it swings towards the lens and the header on portrait tablets.
+  const y = tall ? Math.max(s[7], -0.38 + 0.2 * vp.aspect) : s[7];
   return {
     ...BASE_POSE,
-    az: s[1] + lag,
+    az: s[1] + lag * 0.6,
     el: s[2],
-    width: phone ? s[3] : s[3] * Math.max(1, vp.aspect / 1.78),
+    width: s[3] * (tall ? 1.12 : Math.max(sideways ? 1.25 : 1, vp.aspect / 1.78)),
     target: [s[4], s[5], 0],
     // On a phone held sideways there is no sky to put text in, so the lap keeps to the right half.
-    shift: vp.h <= 520 && !phone ? [0.24, 0.08] : [s[6], s[7]],
+    shift: sideways ? [0.24, 0.08] : [s[6], y],
     lap,
     cones: 1 - smooth(range(p, 1 + EXIT * 0.1, 1 + EXIT * 0.6)),
-    clear: phone ? 10 : 0,
+    clear: tall ? 10 : 0,
   };
 }
 
@@ -155,10 +152,7 @@ export const race: Section = {
   poses(vp) {
     if (!reducedMotion()) return [{ ...lapPose(0, vp), at: 0 }, { ...lapPose(1, vp), at: 1 }];
     // One held frame per result, cutting exactly when the number does.
-    return STILLS.flatMap((p, i) => [
-      { ...lapPose(p, vp), at: CUTS[i] },
-      { ...lapPose(p, vp), at: (CUTS[i + 1] ?? 1.001) - 0.001 },
-    ]);
+    return STILLS.map((p, i) => ({ ...lapPose(p, vp), at: CUTS[i] }));
   },
   pose: lapPose,
   mount(pin) {
@@ -167,10 +161,8 @@ export const race: Section = {
     items[0].classList.add('is-on');
   },
   update(p) {
-    const still = reducedMotion();
     items.forEach((el, i) => {
-      const [from, to] = still ? [CUTS[i], CUTS[i + 1] ?? 2] : WINDOWS[i];
-      el.classList.toggle('is-on', p >= from && (p < to || to === 1));
+      el.classList.toggle('is-on', p >= CUTS[i] && p < (CUTS[i + 1] ?? Infinity));
     });
   },
 };

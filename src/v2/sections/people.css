@@ -4,17 +4,27 @@
 .people-team p { margin-top: 1rem; }
 .people-alumni, .is-alumni .people-team { opacity: 0; pointer-events: none; }
 
-.people-air { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* Keep the lead legible while the names flow around the car. */
+#people { --alumni-top: calc(var(--edge) + 3.5rem); }
+.people-air { clip-path: inset(calc(var(--alumni-top) + 2.5rem) 0 0); position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.is-alumni .people-alumni { opacity: 1; }
+.has-air .people-alumni ul { opacity: 0; }
 
 /* The still version: names on both sides of the car. */
-.is-alumni:not(.has-air) .people-alumni { opacity: 1; }
-.people-alumni { display: grid; grid-template: auto 1fr / 1fr 1fr; padding-top: calc(var(--edge) + 3.5rem); align-items: center; }
+.people-alumni { display: grid; grid-template: auto 1fr / 1fr 1fr; padding-top: var(--alumni-top); align-items: center; }
 .people-alumni h2 { font: inherit; grid-column: 1 / -1; }
 .people-alumni ul { font-size: min(var(--huge), 10svh, 6.2vw); line-height: 1.04; max-width: calc(50vw - var(--edge) - 13svh); }
 .people-alumni ul + ul { justify-self: end; text-align: right; }
 
+/* Allow eight rows if both two-word names wrap on a short landscape screen. */
+@media (max-height: 620px) {
+  .people-alumni ul { font-size: min(6.2vw, calc((100svh - 2 * var(--edge) - 6rem) / 8.5)); }
+}
 @media (max-aspect-ratio: 1/1) {
   .people-alumni { grid-template: auto 1fr 1fr / 1fr; }
   .people-alumni ul { max-width: none; display: flex; flex-wrap: wrap; gap: 0 0.35em; font-size: min(var(--huge), 11vw, 6svh); align-self: start; margin-top: 1rem; }
   .people-alumni ul + ul { justify-self: start; text-align: left; align-self: end; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 720px) {
+  .people-alumni ul { font-size: 4.5svh; }
 }

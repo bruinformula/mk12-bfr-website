@@ -164,3 +164,17 @@ body > .site-header { mix-blend-mode: normal; }
   .add__file { padding-top: 0.6rem; }
   .add__name input { min-height: 44px; }
 }
+
+/* On sideways phones keep the car visible throughout the tall editor. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .place, .why { padding-right: 52%; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 0.75rem; }
+  .place .huge, .why .huge { font-size: 2.75rem; }
+  .views { inset: auto var(--edge) var(--edge) auto; gap: 0.75rem; }
+  .why { justify-content: flex-start; padding-top: 4.5rem; }
+  .has-logo .panel__private, .tune.is-off { display: none; }
+  .panel { gap: 0.25rem; }
+  .panel__add, .tune, .spots { gap: 0.1rem 1rem; }
+  .add__name { order: 1; flex-basis: 100%; }
+  .tune [type='range'] { width: 5.5rem; }
+  .side { max-width: none; text-align: left; gap: 0.25rem; }
+}

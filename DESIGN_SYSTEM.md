@@ -54,7 +54,7 @@ A thin bar centered in the right margin, one segment per section, each as long a
 2. **Cut or glide.** Footage cuts. The car glides. Nothing bounces.
 3. Text holds still while it is being read. It does not fade up section by section.
 4. Drawing lines appear in the order an engineer would draw them: centerlines, extension lines, dimensions.
-5. Reduced motion shows finished still pictures. Preview it with `/?still`.
+5. Reduced motion holds each finished pose until the next cut. Preview it with `/?still`.
 
 ## Words
 
@@ -122,6 +122,9 @@ A thin bar centered in the right margin, one segment per section, each as long a
 - `home.ts`: turns scroll position into a car pose and updates the visible sections.
 - `sections/*.ts`: each section returns its car poses and its HTML. `cut` jumps to its first pose; `opaque` covers the car.
 - `course.ts`, `courseLayer.ts`: the autocross course (path and cone positions, in metres) and how it's drawn. Only shown when a pose has `lap`.
+- `paceThroughCorners()` slows the car at the sweeper and hairpin, then returns it to the original distance on the straight. The wheels still finish on a whole turn.
+- In short landscape windows, Build displays one part label at a time beside the headline. The sponsor editor keeps the controls to the left of the car.
+- The alumni heading stays above the moving names. Join and Sponsor links align the entire closing screen when it fits, retaining focus on the requested choice.
 - A section can return `pose()` for one unbroken camera move instead of gliding between `poses()`. `race` does this.
 - `sections/airflow.ts`: the wind tunnel text. It traces the car's outline from the model, so it follows a new car automatically. Drawing stops once the letters settle. It's a look, not a simulation, so never present it as aero data.
 - `sections/progress.ts`: the progress bar.
@@ -140,20 +143,19 @@ Work on sections alone with `/?only=design,build`.
 | Logo | "BFR" text in `header.ts` |
 | Sponsor logos | `logo` in `data-sponsors.ts` |
 
+## Scroll
+
+- `scroll.ts` smooths the camera by elapsed time on the home and Sponsor us pages. It can trail the page by up to 5% of the viewport height. Jumps over half a screen and reduced motion skip smoothing.
+- When a wheel or touch gesture ends between screens, the page settles on the nearer screen. At exactly halfway, it follows the gesture. It waits 200 ms before snapping back so successive wheel ticks can add up. Inside a pinned animation, scrolling stays free. This relies on `scrollend` and skips reduced motion and pinch zoom.
+- The sponsor logo editor holds still for 35% of a screen after the reveal. The sponsors directory scrolls freely.
+
 ## Known issues
 
-**Scroll.** These come from reading the code. None has been confirmed as the cause of what people feel:
-
-- `home.ts` eases the car toward the scroll position by 22% per frame, but text moves with the page at once. The car can trail the text. The easing is also per frame, so it feels different on 60 Hz and 120 Hz screens.
 - `poseIn()` eases every step between two poses separately, so the camera slows to a stop at each one. This can feel like stop and go. `race` no longer does this.
-- Jumps of more than two screens skip the easing.
 - The page is about 27 screens long.
 
 **Other:**
 
-- Opening `/#sponsor` directly once stopped partway down. It worked on later tries. Cause unknown.
-- Between `design` and `build`, the rear wing briefly leaves the top of the screen.
 - The header has weak contrast when a mid-gray or mid-tone photo passes under it.
-- In `people`, there is no text for a short scroll while the car turns to the view from above, and names pass behind the header links.
 - The wind tunnel text has not been tried in Safari, Firefox or without WebGL.
 - Not tested on a real phone. A new page must be added to `input` in `vite.config.ts`, or the production build leaves it out.

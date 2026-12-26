@@ -91,11 +91,12 @@ export const design: Section = {
   name: 'Design',
   length: 3.6,
   poses(vp) {
-    const wide = vp.phone ? 3.45 : Math.max(4.3, 2.75 * vp.aspect);
-    const up = vp.phone ? -0.07 : -0.1;
+    const portraitPhone = vp.phone && vp.aspect < 1;
+    const wide = portraitPhone ? 3.45 : Math.max(4.3, 2.75 * vp.aspect);
+    const up = portraitPhone ? -0.07 : -0.1;
     const side = { paper: 1, flat: 1, az: 90, el: 0, width: wide, target: [0.02, 0.48, 0] as P, shift: [0, up] as [number, number] };
     const plan = { ...side, el: 90, target: [0.16, 0.3, 0] as P };
-    if (reducedMotion()) return [{ at: 0.499, ...side }, { at: 0.5, ...plan }];
+    if (reducedMotion()) return [{ at: 0, ...side }, { at: 0.5, ...plan }];
     return [
       { at: 0, ...side },
       { at: 0.46, ...side },

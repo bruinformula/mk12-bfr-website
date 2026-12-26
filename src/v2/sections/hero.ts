@@ -66,7 +66,7 @@ export const hero: Section = {
     }, { once: true });
   },
   update(progress) {
-    const next = progress > 0.8;
+    const next = progress >= 1;
     if (next === cut) return;
     cut = next;
     root.classList.toggle('is-cut', cut);

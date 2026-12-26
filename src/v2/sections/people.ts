@@ -31,7 +31,6 @@ function rows(fits: (s: string) => boolean): string[] {
     // Later rows sit higher up, so a phrase that wraps goes in backwards to read the right way down.
     if (glue === ' ') out.push(...out.splice(from).reverse());
   };
-  add(LEAD.split(' '), ' ');
   let batch: string[] = [];
   ALUMNI.forEach((name) => {
     if (fits(name)) return batch.push(name);
@@ -63,7 +62,7 @@ export const people: Section = {
       shift: [0, still ? 0 : -0.09] as [number, number],
     };
     const keys: PoseKey[] = still
-      ? [{ at: 0, ...beside }, { at: ABOVE - 0.001, ...beside }, { at: ABOVE, ...above }]
+      ? [{ at: 0, ...beside }, { at: ABOVE, ...above }]
       : [{ at: 0, ...beside }, { at: TURN, ...beside }, { at: ABOVE, ...above }];
     return keys;
   },
@@ -95,7 +94,7 @@ export const people: Section = {
     pin.classList.add('has-air');
   },
   update(p, stage) {
-    pinned.classList.toggle('is-alumni', p >= (air ? TURN + 0.03 : ABOVE));
+    pinned.classList.toggle('is-alumni', p >= (air ? ABOVE - 0.04 : ABOVE));
     air?.update(range(p, BLOW, 0.99), stage);
   },
 };

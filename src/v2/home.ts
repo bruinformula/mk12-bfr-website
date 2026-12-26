@@ -1,4 +1,5 @@
 import './base.css';
+import { assistScroll, scrollCamera } from './scroll';
 import { BASE_POSE, clamp01, mixPose, reducedMotion, smooth, type CarPose, type PoseKey, type Section } from './contract';
 import { CarStage } from './stage';
 import { mountHeader } from './sections/header';
@@ -34,7 +35,7 @@ const nodes = sections.map((section) => {
   el.append(pin);
   main.append(el);
   section.mount(pin, stage);
-  return { section, el, top: 0, height: 0, keys: [] as (CarPose & { at: number })[] };
+  return { section, el, pin, top: 0, height: 0, keys: [] as (CarPose & { at: number })[] };
 });
 
 const footer = document.createElement('footer');
@@ -59,6 +60,13 @@ function measure() {
 }
 
 function poseIn(keys: (CarPose & { at: number })[], p: number): CarPose {
+  // A still holds until the next cut, including when scrolling one pixel at a time.
+  if (reducedMotion()) {
+    for (let i = keys.length - 1; i > 0; i--) {
+      if (p >= keys[i].at) return keys[i];
+    }
+    return keys[0];
+  }
   if (p <= keys[0].at) return keys[0];
   for (let i = 1; i < keys.length; i++) {
     if (p <= keys[i].at) return mixPose(keys[i - 1], keys[i], smooth((p - keys[i - 1].at) / (keys[i].at - keys[i - 1].at || 1)));
@@ -73,28 +81,37 @@ function poseAt(y: number): CarPose {
     if (y >= n.top) return n.section.pose && !reducedMotion() ? n.section.pose(clamp01((y - n.top) / Math.max(1, n.height - vh)), stage.viewport) : poseIn(n.keys, clamp01((y - n.top) / Math.max(1, n.height - vh)));
     const prev = nodes[i - 1];
     // The one-viewport stretch where this section is arriving and the last one is leaving.
-    if (prev && y > n.top - vh) {
+    if (prev && y >= n.top - vh) {
       const t = (y - (n.top - vh)) / vh;
       const moving = !reducedMotion();
       // An unbroken move is already under way as its section slides in from behind an opaque one.
       if (moving && n.section.pose && prev.section.opaque) return n.section.pose((y - n.top) / Math.max(1, n.height - vh), stage.viewport);
       const from = moving && prev.section.pose ? prev.section.pose((y - prev.top) / Math.max(1, prev.height - vh), stage.viewport) : prev.keys[prev.keys.length - 1];
       if (n.section.opaque) return from;
+      if (prev.section === hero) return n.keys[0];
       if (n.section.cut || reducedMotion()) return t < 0.5 ? from : n.keys[0];
+      const k = smooth(t);
+      const pose = mixPose(from, n.keys[0], k);
+      const portraitPhone = stage.viewport.phone && stage.viewport.aspect < 1;
+      const intoBuild = prev.section === design && n.section === build;
+      // Pull back early enough for the wings to clear the edges without reversing the zoom.
+      if (intoBuild || (portraitPhone && prev.section === handoff && n.section === design)) {
+        pose.width += (n.keys[0].width - from.width) * 0.7 * k * (1 - k);
+      }
+      if (intoBuild && !portraitPhone) pose.shift[1] += 0.045 * Math.sin(Math.PI * t) ** 2;
       // Black and white swap in one cut. Fading between them passes through grey, where nothing is readable.
-      return { ...mixPose(from, n.keys[0], smooth(t)), lap: from.lap, cones: from.cones, clear: from.clear, paper: (t < 0.5 ? from : n.keys[0]).paper };
+      return { ...pose, lap: from.lap, cones: from.cones, clear: from.clear, paper: (t < 0.5 ? from : n.keys[0]).paper };
     }
   }
   return nodes[0].keys[0];
 }
 
-let y = window.scrollY;
+const cameraY = scrollCamera();
 let queued = false;
-function frame() {
+function frame(now: number) {
   queued = false;
   const goal = window.scrollY;
-  // A little follow-through on the scroll, so a mouse wheel does not step the camera.
-  y = reducedMotion() || Math.abs(goal - y) < 0.5 || Math.abs(goal - y) > stage.viewport.h * 2 ? goal : y + (goal - y) * 0.22;
+  const y = cameraY(now, stage.viewport.h);
   progress.update(goal, edges);
   const vh = stage.viewport.h;
   const pose = poseAt(y);
@@ -102,10 +119,16 @@ function frame() {
   const last = nodes[nodes.length - 1];
   canvas.style.transform = `translateY(${-Math.max(0, window.scrollY - (last.top + last.height - vh))}px)`;
   document.documentElement.classList.toggle('on-paper', pose.paper > 0.5);
-  const covered = nodes.some((n) => n.section.opaque && y >= n.top && y + vh <= n.top + n.height);
+  const covered = nodes.some((n) => n.section.opaque && y >= n.top && y + vh < n.top + n.height);
   if (!covered) stage.render(pose);
   nodes.forEach((n) => {
-    if (y + vh > n.top && y < n.top + n.height) n.section.update?.(clamp01((y - n.top) / Math.max(1, n.height - vh)), stage);
+    if (y + vh <= n.top || y >= n.top + n.height) return;
+    // Clear outgoing copy before it crosses the fixed car.
+    if ([handoff, build, race, people].includes(n.section)) {
+      const exit = (goal - (n.top + n.height - vh)) / vh;
+      n.pin.style.opacity = String(1 - clamp01(exit / 0.12));
+    }
+    n.section.update?.(clamp01((y - n.top) / Math.max(1, n.height - vh)), stage);
   });
   if (y !== goal) request();
 }
@@ -116,8 +139,14 @@ function request() {
   }
 }
 
+assistScroll(() => nodes.map((n, i) => {
+  const end = nodes[i + 1]?.top ?? footer.offsetTop;
+  // The hero cuts away at the very end of its pin. Land on the last visible frame.
+  const start = end - stage.viewport.h - (n.section === hero ? 1 : 0);
+  return [start, end];
+}));
 measure();
-frame();
+frame(performance.now());
 window.addEventListener('scroll', request, { passive: true });
 new ResizeObserver(() => {
   measure();

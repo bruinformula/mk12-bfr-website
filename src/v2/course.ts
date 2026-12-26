@@ -21,6 +21,19 @@ const SWEEPER = CORNERS[0];
 const HAIRPIN = CORNERS[1];
 export const FINISH = HAIRPIN.from + HAIRPIN.length + 7;
 
+/** Brake into each apex and accelerate out, catching up on the following straight.
+ * The correction and its first two derivatives vanish at both ends. */
+export function paceThroughCorners(distance: number): number {
+  for (const corner of CORNERS) {
+    const offset = distance - (corner.from + corner.length / 2);
+    const radius = corner.length / 2 + 2;
+    if (Math.abs(offset) >= radius) continue;
+    const braking = corner === HAIRPIN ? 0.42 : 0.24;
+    return distance - braking * offset * (1 - (offset / radius) ** 2) ** 3;
+  }
+  return distance;
+}
+
 const ease = (t: number) => {
   const u = Math.min(1, Math.max(0, t));
   return u * u * u * (u * (u * 6 - 15) + 10);

@@ -11,3 +11,9 @@
   .design-text { flex-direction: column; align-items: flex-start; }
   .design-text p { width: auto; max-width: 24em; }
 }
+/* Leave the centre clear for the wheelbase label on a sideways phone. */
+@media (orientation: landscape) and (max-height: 520px) {
+  .design-text { flex-direction: row; align-items: flex-end; gap: var(--edge); }
+  .design-text h2 { flex: none; font-size: 2.75rem; }
+  .design-text p { max-width: 19em; }
+}

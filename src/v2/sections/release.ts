@@ -7,9 +7,9 @@ export const release: Section = {
   length: 1,
   // The car leaves: seen from behind, small, above the two choices.
   poses: (vp) => [
-    vp.phone
-      ? { at: 0, az: 180, el: 5, width: 3.4, target: [0, 0.55, 0], shift: [0, -0.27] }
-      : { at: 0, az: 180, el: 5, width: 4.2 * vp.aspect, target: [0, 0.55, 0], shift: [0, -0.2] },
+    vp.phone && vp.aspect < 1
+      ? { at: 0, az: 180, el: 5, width: vp.h < 620 ? 4 : 3.4, target: [0, 0.55, 0], shift: [0, -0.27] }
+      : { at: 0, az: 180, el: 5, width: (vp.h < 380 ? 5.2 : 4.2) * vp.aspect, target: [0, 0.55, 0], shift: [0, -0.2] },
   ],
   mount(pin) {
     pin.innerHTML = `
@@ -25,9 +25,27 @@ export const release: Section = {
           <a class="release__action" href="sponsor.html">See your logo on the car</a>
         </article>
       </div>`;
-    // The page is built after the browser has already looked for the hash, so honour it here.
-    if (location.hash === '#join' || location.hash === '#sponsor') {
-      window.addEventListener('load', () => document.querySelector(location.hash)?.scrollIntoView(), { once: true });
+    // Let native fragment navigation focus either choice while keeping both in view.
+    // On very short screens, keep the regular header clearance for each article.
+    const choices = pin.querySelectorAll<HTMLElement>('article');
+    const alignChoices = () => {
+      const fits = pin.offsetHeight <= window.innerHeight;
+      choices.forEach((article) => {
+        article.style.scrollMarginTop = fits ? `${article.offsetTop}px` : '';
+      });
+    };
+    alignChoices();
+    new ResizeObserver(alignChoices).observe(pin.querySelector('.release__choices')!);
+    window.addEventListener('resize', alignChoices);
+    // A font swap can rewrap the choices after the browser's initial fragment jump.
+    const initialHash = location.hash;
+    if (initialHash === '#join' || initialHash === '#sponsor') {
+      window.addEventListener('load', async () => {
+        await document.fonts.ready;
+        if (location.hash !== initialHash) return;
+        alignChoices();
+        pin.querySelector(initialHash)?.scrollIntoView();
+      }, { once: true });
     }
   },
 };
