@@ -1,5 +1,4 @@
 import './footer.css';
-import { mountAsciiCar } from './asciiCar';
 
 const PAGE = [
   ['Design', '#design'],
@@ -50,5 +49,12 @@ export function mountFooter(el: HTMLElement, home = '', current = '') {
       <address>Bruin Formula Racing, 580 Portola Plaza, 2730A, Los Angeles, CA 90095</address>
       <a href="#${home ? '' : 'hero'}">Back to top</a>
     </div>`;
-  mountAsciiCar(el.querySelector<HTMLElement>('.ascii')!);
+  // The text car needs all of three.js, more than the rest of a plain page put together. So it's fetched only as the
+  // footer gets close.
+  const car = el.querySelector<HTMLElement>('.ascii')!;
+  new IntersectionObserver(([entry], watch) => {
+    if (!entry.isIntersecting) return;
+    watch.disconnect();
+    import('./asciiCar').then((m) => m.mountAsciiCar(car)).catch(() => { car.hidden = true; });
+  }, { rootMargin: '50%' }).observe(car);
 }
