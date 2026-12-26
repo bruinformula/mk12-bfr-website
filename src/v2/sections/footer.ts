@@ -17,7 +17,7 @@ const SITE = [
   ['Gallery', 'https://www.bruinformula.com/gallery'],
 ];
 const SUPPORT = [
-  ['Join', '#join'],
+  ['Join', 'join.html'],
   ['Sponsor us', 'sponsor.html'],
   ['Our sponsors', 'sponsors.html'],
 ];

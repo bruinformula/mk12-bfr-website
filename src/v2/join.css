@@ -1,0 +1,58 @@
+/* Words at the bottom, headline left and the sentence right, like the rest of the site. */
+.screen { min-height: 100vh; min-height: 100svh; padding: 6rem var(--edge) var(--edge); display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
+.screen .huge { max-width: 8.5em; }
+.aside { flex: none; width: min(26rem, 34vw); display: grid; gap: 0.75rem; justify-items: start; }
+
+/* ---------- What you can learn ---------- */
+.learn { height: calc(var(--screens) * 100vh); height: calc(var(--screens) * 100svh); }
+.learn__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
+.learn li { position: absolute; inset: 0; min-height: 0; }
+.learn { position: relative; }
+/* Pinned with the words, under them. */
+.learn__data { position: sticky; top: 0; display: block; width: 100%; height: 100vh; height: 100svh; margin-top: -100vh; margin-top: -100svh; pointer-events: none; visibility: hidden; }
+.is-short :is(.learn__data, .learn__note) { display: none; }
+.is-short .learn { height: auto; background: #000; padding: 6rem var(--edge); }
+.is-short .learn__pin { position: static; height: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2.5rem 2rem; }
+.is-short .learn li { position: static; display: block; padding: 0; }
+.is-short .learn .huge { font: inherit; font-weight: 600; letter-spacing: 0; }
+.is-short .learn .aside { width: auto; gap: 0.25rem; }
+
+/* ---------- Becoming a member, and questions ---------- */
+.path, .ask { background: #fff; color: #000; flex-direction: column; align-items: stretch; }
+.path .huge, .ask .huge { max-width: none; }
+.path h2, .ask dt { font-size: inherit; font-weight: 600; }
+/* One line down the side, because these three steps really do follow each other. */
+.path ol { flex: 1; display: grid; grid-auto-rows: 1fr; margin: 1rem 0; }
+.path li { position: relative; display: grid; grid-template-columns: 1fr min(24rem, 28vw); align-items: center; gap: 2rem; padding-left: 3rem; }
+/* Small enough that each step stays on one line. */
+.path .huge { margin-bottom: 0.08em; font-size: min(var(--huge), 5.8vw); }
+.path li p:first-child { font-weight: 600; }
+.path li::before { content: ''; position: absolute; left: 0; top: calc(50% - 0.65rem); width: 1.3rem; height: 1.3rem; border: 3px solid #000; border-radius: 50%; }
+.path li:last-child::before { background: var(--blue); }
+.path li:not(:last-child)::after { content: ''; position: absolute; left: calc(0.65rem - 1.5px); top: calc(50% + 0.65rem); height: calc(100% - 1.3rem); width: 3px; background: #000; }
+.ask { margin-top: -1px; }
+.ask dl { flex: 1; display: grid; margin-top: 2rem; }
+.ask dl div { display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 2rem; padding: 0.75rem 0; border-top: 1px solid #000; }
+.ask dd { margin: 0; }
+/* The photo takes whatever height the words leave. */
+.visit { background: #000; flex-wrap: wrap; align-content: stretch; }
+.visit__photo { flex: 1 0 100%; align-self: stretch; position: relative; min-height: 45vh; min-height: 45svh; background: #2b2b2b; }
+.visit__photo img { position: absolute; width: 100%; height: 100%; object-fit: cover; }
+.visit__photo .label { position: absolute; left: 0.875rem; bottom: 0.75rem; }
+.footer { background: #000; }
+
+@media (max-width: 700px) {
+  .open, .learn li, .visit { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1rem; }
+  .screen { padding-top: 5rem; }
+  .visit { flex-wrap: nowrap; }
+  .visit__photo { flex: 1 0 45svh; width: 100%; }
+  .aside { width: 100%; }
+  .plain { display: inline-block; padding: 0.6rem 0; }
+  .path li { grid-template-columns: 1fr; align-content: center; gap: 0.5rem; padding: 0.75rem 0 0.75rem 2.25rem; }
+  .path .huge { font-size: var(--huge); }
+  .ask dl { margin-top: 1.5rem; }
+  .ask dl div { grid-template-columns: 1fr; gap: 0.2rem; align-content: center; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .screen .huge { font-size: 2.75rem; }
+}

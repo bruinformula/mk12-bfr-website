@@ -17,7 +17,7 @@ export const release: Section = {
         <article id="join" tabindex="-1" aria-labelledby="join-title">
           <h2 class="huge" id="join-title">Join</h2>
           <p>Every major and every year is welcome. No applications, no interviews.</p>
-          <a class="release__action go" href="https://www.bruinformula.com/join">How to join</a>
+          <a class="release__action go" href="join.html">How to join</a>
         </article>
         <article id="sponsor" tabindex="-1" aria-labelledby="sponsor-title">
           <h2 class="huge" id="sponsor-title">Sponsor</h2>

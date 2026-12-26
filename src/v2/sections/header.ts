@@ -34,7 +34,7 @@ export function mountHeader(el: HTMLElement, home = '', current = home ? 'sponso
     ['Sponsors', 'sponsors.html'],
   ];
   const act = [
-    ['Join', `${home}#join`],
+    ['Join', 'join.html'],
     // Reloading Sponsor us would throw away the visitor's logo, so there the link jumps to the contact part.
     current === 'sponsor.html' ? ['Contact us', '#contact'] : ['Sponsor us', 'sponsor.html'],
   ];
