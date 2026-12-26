@@ -342,3 +342,65 @@ window.addEventListener('resize', () => {
   else held = { ...held, shift: framed(view).shift };
   request();
 });
+// This screen is pinned, so a phone can't scroll the name field out from behind its keyboard. It tries anyway, and
+// shoves the page on to the next screen. So the field moves above the keys the moment it's tapped, before the phone
+// looks for it, and the page is held where it was until the typing is done.
+const seen = window.visualViewport;
+const field = place.querySelector<HTMLInputElement>('.add__name input')!;
+const thumbs = window.matchMedia('(pointer: coarse)');
+let hold: number | null = null;
+let letGo: number | undefined;
+let watch: number | undefined;
+/** How much of the screen the keyboard took last time. The first time, just under half is a fair guess. */
+let keys = 0;
+const lift = (px: number) => {
+  place.classList.toggle('is-typing', px > 0);
+  place.style.setProperty('--keys', `${Math.round(px)}px`);
+};
+const stay = () => {
+  if (hold !== null && Math.abs(window.scrollY - hold) > 1) window.scrollTo({ top: hold, behavior: 'instant' });
+};
+const release = () => {
+  window.clearInterval(watch);
+  window.clearTimeout(letGo);
+  hold = null;
+};
+const keyboard = () => {
+  if (!seen || hold === null || document.activeElement !== field) return;
+  stay();
+  const covered = place.getBoundingClientRect().bottom - seen.offsetTop - seen.height;
+  // Zoomed in, or typing on a real keyboard: there's nothing to clear.
+  if (seen.scale !== 1 || covered < 120) return lift(0);
+  keys = covered;
+  lift(keys);
+};
+field.addEventListener('focus', () => {
+  if (!seen || !thumbs.matches) return;
+  release();
+  hold = Math.min(Math.max(window.scrollY, steps.reveal), reveal.offsetHeight - place.offsetHeight);
+  lift(keys || place.offsetHeight - stage.viewport.h * 0.53);
+  letGo = window.setTimeout(keyboard, 1000);
+  // A busy phone reports a scroll late, or drops ours while the keyboard is moving. So look, rather than wait to be told.
+  watch = window.setInterval(stay, 100);
+});
+field.addEventListener('blur', () => {
+  window.clearTimeout(letGo);
+  lift(0);
+  // The page can move once more as the keyboard slides away.
+  letGo = window.setTimeout(() => {
+    stay();
+    release();
+  }, 600);
+});
+seen?.addEventListener('resize', keyboard);
+window.addEventListener('scroll', stay, { passive: true });
+// Swiping means they're done typing.
+window.addEventListener('touchmove', () => {
+  if (hold === null) return;
+  field.blur();
+  release();
+}, { passive: true });
+// Return has nothing to submit, so on a phone it puts the keyboard away.
+place.addEventListener('keydown', (event) => {
+  if (event.key === 'Enter' && place.classList.contains('is-typing')) (document.activeElement as HTMLElement).blur();
+});

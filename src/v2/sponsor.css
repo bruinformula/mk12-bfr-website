@@ -203,6 +203,29 @@ html:not(.no-car) .photo__text:not(.is-in, :focus-within) { opacity: 0; }
   .panel { gap: 0.25rem; }
 }
 
+/* Small phones: the heading takes one line and the notes take the full width, so the car isn't covered. */
+@media (max-width: 700px) and (max-height: 640px) {
+  .panel__title { font-size: min(2rem, 8.6vw); white-space: nowrap; }
+  .side p { max-width: none; text-wrap: wrap; }
+  .edit__hint { display: none; }
+  /* While one logo is being adjusted, its controls take the name field's place. Tapping off the logo brings it back. */
+  .panel:has(.tune:not(.is-off)) .add__name, .panel:has(.tune:not(.is-off)) ~ .side .hint { display: none; }
+}
+@media (max-width: 400px) {
+  .spots { flex-wrap: nowrap; }
+  .spots .key { padding-inline: 0.2rem; white-space: nowrap; }
+}
+@media (max-width: 359px) {
+  .views .key { padding-inline: 0.4rem; white-space: nowrap; }
+  .spots .key { padding-inline: 0; gap: 0.25rem; }
+  .spots, .views { font-size: 0.75rem; }
+}
+
+/* With a phone's keyboard open, only the car and the field stay, with the field right above the keys. */
+.place.is-typing { padding-bottom: var(--keys); }
+.is-typing :is(.side, .panel__title, .panel__edit, .add__file, .add__name > span, .panel__add > :not(.add__name)) { display: none; }
+.is-typing .add__name input { width: 100%; }
+
 /* Room for a thumb. */
 @media (max-width: 700px), (pointer: coarse) {
   .place button:not(.frame__handle), .photo__actions button, .tune label { min-height: 44px; }
