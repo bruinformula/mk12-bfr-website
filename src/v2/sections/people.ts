@@ -59,7 +59,7 @@ export const people: Section = {
       flat: 1,
       width: vp.aspect < 1 ? Math.max(4.7, 8.2 * vp.aspect) : 6.6 * vp.aspect,
       target: [0.12, 0.35, 0] as [number, number, number],
-      shift: [0, still ? 0 : -0.09] as [number, number],
+      shift: [0, still ? 0 : vp.aspect < 1 ? 0.03 : -0.09] as [number, number],
     };
     const keys: PoseKey[] = still
       ? [{ at: 0, ...beside }, { at: ABOVE, ...above }]

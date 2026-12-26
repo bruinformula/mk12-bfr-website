@@ -8,7 +8,7 @@ export const release: Section = {
   // The car leaves: seen from behind, small, above the two choices.
   poses: (vp) => [
     vp.phone && vp.aspect < 1
-      ? { at: 0, az: 180, el: 5, width: vp.h < 620 ? 4 : 3.4, target: [0, 0.55, 0], shift: [0, -0.27] }
+      ? { at: 0, az: 180, el: 5, width: vp.h < 620 ? 5.2 : 3.4, target: [0, 0.55, 0], shift: [0, vp.h < 620 ? -0.3 : -0.27] }
       : { at: 0, az: 180, el: 5, width: (vp.h < 380 ? 5.2 : 4.2) * vp.aspect, target: [0, 0.55, 0], shift: [0, -0.2] },
   ],
   mount(pin) {

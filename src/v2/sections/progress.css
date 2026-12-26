@@ -6,6 +6,7 @@
 .progress a:focus-visible { outline-color: #fff; outline-offset: -2px; }
 .progress-tip { position: fixed; z-index: 10; right: var(--edge); transform: translateY(-50%); padding: 0.4em 0.7em; background: var(--ink); color: var(--ground); white-space: nowrap; pointer-events: none; }
 /* Too thin to tap reliably, and the footer has the same links. */
-@media (max-width: 700px), (hover: none) { .progress { pointer-events: none; } }
-@media (max-width: 700px) { .progress { height: 34svh; } .progress i { width: 2px; } }
+@media (hover: none) { .progress { pointer-events: none; } }
+/* On phones it can't be tapped, and it ran through the drawing's labels. */
+@media (max-width: 700px) { .progress { display: none; } }
 @media (prefers-reduced-motion: reduce) { .progress i { transition: none; } }

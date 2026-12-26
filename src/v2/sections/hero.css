@@ -19,6 +19,12 @@
 }
 /* On tall screens, lift the placeholder so its white kerb stays clear of the headline. */
 .hero__picture { background: #111; }
-@media (max-aspect-ratio: 1/1) { .hero__picture svg { transform: translateY(-22%); } }
+@media (max-aspect-ratio: 1/1) {
+  .hero__picture svg { transform: translateY(-22%); }
+  /* Lifted this far, the horizon is a hard line just under the logo. */
+  .hero__picture rect { fill: #000; }
+  /* Black, to match the strips Safari shows above and below the page. */
+  .hero__picture { background: #000; }
+}
 /* Wide crops put the kerb directly under the supporting sentence. */
 @media (min-aspect-ratio: 17/10) { .hero__picture svg { transform: translateY(-16%); } }
