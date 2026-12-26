@@ -29,7 +29,7 @@ export function mountHeader(el: HTMLElement, home = '', current = home ? 'sponso
   // What we are first, then what you can do.
   const look = [
     ['Home', top],
-    ['Car', 'https://www.bruinformula.com/our-cars'],
+    ['Car', 'car.html'],
     ['Subteams', 'https://www.bruinformula.com/subteams'],
     ['Sponsors', 'sponsors.html'],
   ];

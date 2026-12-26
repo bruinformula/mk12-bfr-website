@@ -8,9 +8,9 @@ const PAGE = [
   ['Race', '#race'],
   ['People', '#people'],
 ];
-// These point at the current live site until the new pages exist.
+// The outside addresses are the current live site, until the new pages exist.
 const SITE = [
-  ['Cars', 'https://www.bruinformula.com/our-cars'],
+  ['Car', 'car.html'],
   ['Subteams', 'https://www.bruinformula.com/subteams'],
   ['Team', 'https://www.bruinformula.com/our-team'],
   ['Alumni', 'https://www.bruinformula.com/our-alumni'],

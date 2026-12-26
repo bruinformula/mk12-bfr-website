@@ -4,7 +4,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       // Vite builds only index.html unless every page is listed.
-      input: ['index.html', 'sponsors.html', 'sponsor.html'],
+      input: ['index.html', 'sponsors.html', 'sponsor.html', 'car.html'],
       output: {
         manualChunks: {
           three: ['three'],
