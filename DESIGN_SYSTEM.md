@@ -128,6 +128,7 @@ A thin bar centered in the right margin, one segment per section, each as long a
 - A section can return `pose()` for one unbroken camera move instead of gliding between `poses()`. `race` does this.
 - `sections/airflow.ts`: the wind tunnel text. It traces the car's outline from the model, so it follows a new car automatically. Drawing stops once the letters settle. It's a look, not a simulation, so never present it as aero data.
 - `sections/progress.ts`: the progress bar.
+- `sections/header.ts`: the nav, on every page. At 700px and under, the links open as a full screen from a Menu button.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 
 Work on sections alone with `/?only=design,build`.
@@ -141,6 +142,7 @@ Work on sections alone with `/?only=design,build`.
 | Hiring photos (building, electronics, code) | `src` and `alt` in `HIRES`, `sponsor.ts`. They crop to fill, so keep faces near the middle |
 | Whole-team photo | `src` and `alt` in `FINALE`, `students.ts`. Crops to fill the screen, so use a horizontal one |
 | Logo | "BFR" text in `header.ts` |
+| Car and Subteams pages | Their links in `header.ts` and `footer.ts`, which open the current live site for now |
 | Sponsor logos | `logo` in `data-sponsors.ts` |
 
 ## Scroll

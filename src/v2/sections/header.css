@@ -6,4 +6,15 @@
 .site-header nav { display: flex; gap: 2rem; }
 .site-header :focus-visible { outline-color: #fff; outline-offset: 2px; }
 .site-header [aria-current] { text-decoration: underline; text-underline-offset: 0.3em; }
-@media (max-width: 400px) { .site-header nav { gap: 1.25rem; } }
+.site-header__menu { display: none; }
+
+@media (max-width: 700px) {
+  .site-header__menu { display: block; min-height: 44px; padding: 0.4rem 0; border: 0; background: none; color: inherit; cursor: pointer; pointer-events: auto; }
+  .site-header nav { display: none; }
+  .has-menu { overflow: hidden; }
+  /* Doubled to win over each page's own header rules, and above the progress bar. */
+  body > .site-header.site-header.is-open { position: fixed; z-index: 11; inset: 0; height: 100vh; height: 100dvh; flex-wrap: wrap; align-content: flex-start; background: #000; color: #fff; mix-blend-mode: normal; pointer-events: auto; overflow-y: auto; }
+  .is-open nav { display: grid; flex-basis: 100%; gap: 0; margin-top: 2rem; font-size: min(var(--huge), 11svh); font-weight: 600; font-stretch: 115%; line-height: 1; letter-spacing: -0.035em; }
+  .is-open nav a { padding: 0.12em 0; }
+  .is-open nav [aria-current] { text-decoration-thickness: 3px; text-underline-offset: 0.12em; }
+}
