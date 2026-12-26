@@ -10,7 +10,7 @@ export type PartKind = 'body' | 'wing' | 'frame' | 'arm' | 'tyre' | 'mech';
 /** Parts that travel together when the car comes apart. L is +z, R is -z. */
 export type PartGroup =
   | 'core' | 'body' | 'floor' | 'frontWing' | 'rearWing' | 'podL' | 'podR' | 'accumulator' | 'motor'
-  | 'wheelFL' | 'wheelFR' | 'wheelRL' | 'wheelRR' | 'suspFL' | 'suspFR' | 'suspRL' | 'suspRR';
+  | 'wheelFL' | 'wheelFR' | 'wheelRL' | 'wheelRR' | 'suspFL' | 'suspFR' | 'suspRL' | 'suspRR' | 'shaftL' | 'shaftR';
 
 export interface CarPart {
   name: string;
@@ -509,7 +509,7 @@ export function buildCar(): CarPart[] {
       wheel(ax, s * TRACK, wheelGroup).forEach((p) => parts.push(p));
     });
     add(s > 0 ? 'suspFL' : 'suspFR', 'track rod', 'arm', tube([[0.7, 0.2, s * 0.12], [0.73, 0.2, s * (TRACK - 0.08)]], 0.006));
-    add(s > 0 ? 'suspRL' : 'suspRR', 'driveshaft', 'mech', tube([[-0.82, 0.27, s * 0.12], [REAR_AXLE, TYRE_R, s * 0.5]], 0.014));
+    add(s > 0 ? 'shaftL' : 'shaftR', 'driveshaft', 'mech', tube([[-0.82, 0.27, s * 0.12], [REAR_AXLE, TYRE_R, s * 0.5]], 0.014));
   });
 
   return parts;

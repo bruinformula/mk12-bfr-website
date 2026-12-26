@@ -13,12 +13,18 @@ const PLATE_H = 0.03;
 /** Reflective collar: two rings round the cone at these heights. */
 const BAND = [0.19, 0.29];
 const ARC = 6;
-const SEGMENTS_PER_CONE = 4 + 4 + 2 + 1 + ARC * 2 + ARC;
+const SEGMENTS_PER_CONE = 4 + 4 + 2 + 1 + ARC * 6;
 /** Rubber laid down behind the rear wheels. */
 const TRACK = 0.57;
 const MARK_LENGTH = 16;
 const MARK_STEP = 0.4;
 const MARKS = Math.ceil(MARK_LENGTH / MARK_STEP);
+/** Joints between the concrete slabs of the lot, in metres. They show the car moving and turning when seen from above. */
+const SLAB = 1.5;
+const JOINT_STEP = 0.3;
+const JOINTS = 1600;
+/** How softly a patch of ground ends. */
+const PATCH_EDGE = 0.7;
 /** Cones fade into the dark between these distances past the car. */
 const FADE_FROM = 5;
 const FADE_TO = 34;
@@ -35,7 +41,7 @@ export class CourseLayer {
   private used = 0;
 
   constructor() {
-    const capacity = CONES.length * SEGMENTS_PER_CONE + MARKS * 2;
+    const capacity = CONES.length * SEGMENTS_PER_CONE + MARKS * 2 + JOINTS;
     this.geometry.setPositions(new Float32Array(capacity * 6));
     this.geometry.setColors(new Float32Array(capacity * 6));
     this.positions = (this.geometry.getAttribute('instanceStart') as THREE.InterleavedBufferAttribute).data as THREE.InstancedInterleavedBuffer;
@@ -77,7 +83,7 @@ export class CourseLayer {
   }
 
   /** `lap`: metres driven. `shown`: 0..1. `eye`: the camera, in the car's space. Nothing is drawn within `clear` metres of it. */
-  update(lap: number | undefined, shown: number, eye: THREE.Vector3, clear: number) {
+  update(lap: number | undefined, shown: number, eye: THREE.Vector3, clear: number, patch?: [number, number]) {
     this.object.visible = lap !== undefined && shown > 0.004;
     if (!this.object.visible || lap === undefined) return;
     const h = headingAt(lap);
@@ -94,22 +100,32 @@ export class CourseLayer {
 
     const reach = Math.hypot(eye.x, eye.z);
 
+    /** How much of a point on the course the patch lets through. */
+    const seen = (x: number, z: number) => {
+      if (!patch) return 1;
+      const ahead = Math.abs(cos * (x - x0) + sin * (z - z0));
+      const aside = Math.abs(cos * (z - z0) - sin * (x - x0));
+      return clamp01((patch[0] - ahead) / PATCH_EDGE) * clamp01((patch[1] - aside) / PATCH_EDGE);
+    };
+
     this.used = 0;
+    if (patch) this.joints(x0, z0, Math.hypot(...patch), (x, z) => 0.3 * shown * seen(x, z));
     for (const c of CONES) {
       const dx = ex - c.x;
       const dz = ez - c.z;
       const d = Math.hypot(dx, dz);
       if (d > reach + FADE_TO) continue;
-      const near = clear ? clamp01((d - clear) / 2.5) : 1;
+      const near = (clear ? clamp01((d - clear) / 2.5) : 1) * seen(c.x, c.z);
       if (!near) continue;
       const k = near * shown * Math.min(1, (reach + FADE_TO - d) / (FADE_TO - FADE_FROM)) ** 1.6;
-      this.cone(c.x, c.z, c.turn, dx / d, dz / d, k);
+      this.cone(c.x, c.z, c.turn, dx / d, dz / d, k, !!patch);
     }
     for (let i = 0; i < MARKS; i++) {
       const s = lap - 0.75 - i * MARK_STEP;
       const near = clear ? clamp01((Math.hypot(ex - xAt(s), ez - zAt(s)) - clear) / 2.5) : 1;
-      const a = 0.42 * shown * near * (1 - i / MARKS);
-      const b = 0.42 * shown * near * (1 - (i + 1) / MARKS);
+      const fade = seen(xAt(s), zAt(s));
+      const a = 0.42 * shown * near * fade * (1 - i / MARKS);
+      const b = 0.42 * shown * near * fade * (1 - (i + 1) / MARKS);
       const h1 = headingAt(s);
       const h2 = headingAt(s - MARK_STEP);
       for (let side = -1; side <= 1; side += 2) {
@@ -125,8 +141,20 @@ export class CourseLayer {
     }
   }
 
+  private joints(x0: number, z0: number, reach: number, light: (x: number, z: number) => number) {
+    let left = JOINTS;
+    const from = (v: number) => Math.ceil((v - reach) / SLAB) * SLAB;
+    const run = (ax: number, az: number, bx: number, bz: number) => {
+      const a = light(ax, az);
+      const b = light(bx, bz);
+      if ((a || b) && left-- > 0) this.line(ax, 0.001, az, bx, 0.001, bz, a, b);
+    };
+    for (let x = from(x0); x < x0 + reach; x += SLAB) for (let z = z0 - reach; z < z0 + reach; z += JOINT_STEP) run(x, z, x, z + JOINT_STEP);
+    for (let z = from(z0); z < z0 + reach; z += SLAB) for (let x = x0 - reach; x < x0 + reach; x += JOINT_STEP) run(x, z, x + JOINT_STEP, z);
+  }
+
   /** (vx, vz) points from the cone to the camera. Only the edges facing it are drawn. */
-  private cone(x: number, z: number, turn: number, vx: number, vz: number, k: number) {
+  private cone(x: number, z: number, turn: number, vx: number, vz: number, k: number, above: boolean) {
     const c = Math.cos(turn) * PLATE;
     const s = Math.sin(turn) * PLATE;
     for (let i = 0; i < 4; i++) {
@@ -137,6 +165,11 @@ export class CourseLayer {
       const bz = ax;
       this.line(x + ax, PLATE_H, z + az, x + bx, PLATE_H, z + bz, k);
       this.line(x + ax, 0, z + az, x + bx, 0, z + bz, k * 0.8);
+    }
+    if (above) {
+      // From overhead: whole rings, one inside the other.
+      for (const y of [PLATE_H, BAND[1], HEIGHT]) for (const d of [1, -1]) this.arc(x, z, y, radiusAt(y), vx * d, vz * d, k);
+      return;
     }
     // The two sides, seen edge on.
     for (let d = -1; d <= 1; d += 2) this.line(x - vz * BASE_R * d, PLATE_H, z + vx * BASE_R * d, x - vz * TOP_R * d, HEIGHT, z + vx * TOP_R * d, k);

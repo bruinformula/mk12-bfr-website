@@ -8,6 +8,9 @@ export interface Viewport {
   phone: boolean;
 }
 
+/** Parts of the car that light up together, for `focus`. `zoneOf()` in stage.ts says which part is in which. */
+export type Zone = 'aero' | 'body' | 'frame' | 'cockpit' | 'suspension' | 'wheels' | 'shafts' | 'motor' | 'battery';
+
 /** Everything about how the car is shown at one moment. All numbers interpolate. */
 export interface CarPose {
   /** Degrees around the car. 0 = head-on from the front, 90 = side view (nose points right), 180 = from behind. */
@@ -38,8 +41,18 @@ export interface CarPose {
   clear?: number;
   /** 0 = lit only from behind, 1 = also lit from the camera's side, so bodywork and logos read as solid. */
   fill?: number;
+  /** Only show this much of the course, in metres ahead and to the side of the car, with the ground's joints drawn in. For the view from above. Needs `lap`. Does not mix: set it after `mixPose`. */
+  patch?: [ahead: number, aside: number];
+  /** Metres the wheels have rolled, going straight, with the car alone. `lap` and `pass` turn the wheels themselves. */
+  roll?: number;
   /** Metres left until the car is level with a trackside camera, on a straight track at night. Leave out everywhere else. */
   pass?: number;
+  /** Smoke lines streaming past the car. `time` in seconds, `reach` 0..1 how far back they've got, `shown` 0..1. Does not mix: set it after `mixPose`. */
+  wind?: { time: number; reach: number; shown: number };
+  /** Pulses along the car's wiring. `time` in seconds. `power`, the battery loop, and `signal`, the sensors, are 0..1. Does not mix: set it after `mixPose`. */
+  pulse?: { time: number; power: number; signal: number };
+  /** Keeps some zones lit and fades the rest to gray lines. 1 = lit, 0 or missing = faded. Leave out to light everything. Does not mix: set it after `mixPose`. */
+  focus?: Partial<Record<Zone, number>>;
   /** The car partly built, on black. Leave out for the finished car. Does not mix: set it after `mixPose`. */
   build?: {
     /** For each step in BUILD_ORDER (stage.ts): 0 = only lines, 1 = solid. */
