@@ -14,7 +14,7 @@ const SITE = [
   ['Subteams', 'subteams.html'],
   ['Team', 'https://www.bruinformula.com/our-team'],
   ['Alumni', 'https://www.bruinformula.com/our-alumni'],
-  ['Gallery', 'https://www.bruinformula.com/gallery'],
+  ['Gallery', 'gallery.html'],
 ];
 const SUPPORT = [
   ['Join', 'join.html'],

@@ -1,0 +1,43 @@
+/* The wall fills what the header and the line at the bottom leave. The page itself doesn't scroll. */
+html, body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+main { position: fixed; inset: 0; display: flex; flex-direction: column; padding-top: 5.75rem; }
+.wall { position: relative; flex: 1; min-height: 0; overflow: clip; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.wall.is-dragging { cursor: grabbing; }
+.wall__photo { position: absolute; left: 0; top: 0; padding: 0; border: 0; border-radius: 0; background: #2b2b2b; color: #fff; font: inherit; text-align: left; cursor: inherit; will-change: transform; }
+.wall__photo:nth-child(3n) { background: #474747; }
+.wall__photo:focus-visible { z-index: 1; outline-offset: 3px; }
+.wall__photo img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.wall__photo .label { position: absolute; left: 0.875rem; right: 0.875rem; bottom: 0.75rem; }
+/* While dragging, the photo under the finger isn't being clicked. */
+.wall.is-dragging .is-pressed { scale: none; }
+@media (hover: hover) { .wall:not(.is-dragging) .wall__photo:hover { cursor: pointer; } }
+
+.wall__foot { display: flex; align-items: center; gap: 0.25rem 2rem; min-height: 4rem; padding: 0.5rem var(--edge); }
+.wall__foot h1 { font: inherit; font-weight: 700; }
+.wall__hint { margin-left: auto; }
+:is(.wall__foot, .large) .key { min-height: 44px; }
+
+.large { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0; background: #000; color: #fff; outline: none; }
+.large[open] { display: flex; flex-direction: column; }
+.large::backdrop { background: none; }
+.large__photo { flex: 1; min-height: 0; display: grid; place-items: center; margin: var(--edge) var(--edge) 0; container-type: size; cursor: zoom-out; touch-action: pan-y pinch-zoom; }
+/* As big as fits, whatever its shape. */
+.large__fit { position: relative; width: min(100cqw, 100cqh * var(--shape)); aspect-ratio: var(--shape); background: #2b2b2b center / 100% 100%; transform-origin: 0 0; }
+.large__fit img { width: 100%; height: 100%; object-fit: cover; }
+.large__fit .label { position: absolute; left: 0.875rem; bottom: 0.75rem; }
+.large__foot { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem 2rem; min-height: 5rem; padding: 0.5rem var(--edge); }
+.large__foot p { max-width: 44em; text-wrap: pretty; }
+.large__foot p a { white-space: nowrap; }
+.large__foot div { display: flex; flex: none; gap: 1.75rem; }
+/* The wall shows again as the photo shrinks back into it. */
+.large.is-closing { background: none; }
+.large.is-closing .large__foot { visibility: hidden; }
+
+.is-gray :is(.wall, .large__photo) { filter: grayscale(1) contrast(1.12); }
+
+@media (max-width: 700px) {
+  main { padding-top: 5rem; }
+  .wall__foot { flex-wrap: wrap; justify-content: space-between; }
+  .wall__hint { margin-left: 0; }
+  .large__foot { flex-direction: column; align-items: flex-start; justify-content: center; min-height: 7rem; }
+}

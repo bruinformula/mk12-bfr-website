@@ -31,6 +31,7 @@ export function mountHeader(el: HTMLElement, home = '', current = home ? 'sponso
     ['Home', top],
     ['Car', 'car.html'],
     ['Subteams', 'subteams.html'],
+    ['Gallery', 'gallery.html'],
     ['Sponsors', 'sponsors.html'],
   ];
   const act = [
