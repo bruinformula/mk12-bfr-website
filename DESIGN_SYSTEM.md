@@ -103,9 +103,10 @@ A thin bar centered in the right margin, one segment per section, each as long a
 - **Touch.** A finger on the logo moves it, a sideways swipe turns the car, and up and down scrolls the page.
 - **Keyboard.** With a panel's button focused, arrow keys move the logo and plus and minus resize it.
 - **The money builds the car** is not on any page. It repeated the main page's build, so it was taken off. The code is kept in `money.ts` and `money.css`. `buildAt()` says how finished each part is, through `build` on a pose. `BUILD_ORDER` in `stage.ts` is which parts go on together. The bodywork lifts off first and slides back last, under logos that never move.
-- **Costs** are in `src/v2/data-costs.ts`, listed under "Where your money goes" beside "Ways to help". `null` shows "Cost to come". Never fill in a guess.
+- **Costs** are in `src/v2/data-costs.ts`, listed under "Where your money goes" on the "Ways to help" screen. `null` shows "Cost to come". Never fill in a guess.
 - A logo that can't be read on black keeps a piece of blue bodywork behind it while it floats.
-- **What you get, and ways to help** are two still white screens, written in `sponsor.ts`. What sponsors get is marked "Draft" until the business team confirms it.
+- **Ways to help** runs the five words across the full width, with costs along the bottom. A tire rolls along the line between them as the page scrolls (`sections/tire.ts`). It never slips: its turn always matches the distance. The screen holds for 60% of a screen so it can roll past, unless the content is taller than the screen. Reduced motion shows it parked.
+- **What you get** is a still white screen, written in `sponsor.ts`. What sponsors get is marked "Draft" until the business team confirms it.
 - **The flyby.** `flybyPose()` in `photo.ts`. The camera stands still beside the track and turns to follow the car, with a fixed lens, so the car grows only because it gets closer. `pass` on a pose is the metres still to go. It ends side on, or from the front if only the nose has a logo.
 - **Streaks** are stretched lines, not a blur filter. They get longer as the camera swings faster, and with distance behind the car. The car stays sharp. The near row of cones must never cover the logo.
 - **The photo** is the same canvas, cropped and shrunk into `.photo__slot`. `stage.snapshot()` draws the saved picture again at 2400 × 1350, always wide, even on a phone. The team name and illustration note are printed on it. Never offer a clean copy.

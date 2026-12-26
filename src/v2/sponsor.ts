@@ -6,6 +6,7 @@ import { mountHeader } from './sections/header';
 import { mountFooter } from './sections/footer';
 import { mountBackers, mountPhoto } from './sections/photo';
 import { mountPlacing, type Camera } from './sections/placing';
+import { rollTire, TIRE } from './sections/tire';
 import { CarStage } from './stage';
 
 // The Sponsor us page, in progress. See PRD.md for all the scenes.
@@ -47,12 +48,11 @@ main.innerHTML = `
       <p class="label"><strong>Draft.</strong> The business team still has to confirm what sponsors get.</p>
     </div>
   </section>
-  <section class="terms on-paper" aria-labelledby="help-title">
-    <div>
+  <section class="help on-paper" aria-labelledby="help-title">
+    <div class="help__pin">
       <h2 id="help-title">Ways to help</h2>
-      <ul class="huge"><li>Money</li><li>Parts</li><li>Machining</li><li>Software</li><li>Advice</li></ul>
-    </div>
-    <div class="terms__more">
+      <ul class="huge"><li>Money,</li> <li>parts,</li> <li>machining,</li> <li>software,</li> <li>advice.</li></ul>
+      <div class="road">${TIRE}</div>
       <h3>Where your money goes</h3>
       <dl class="costs">${COSTS.map(({ part, cost }) => `<div><dt>${part}</dt><dd${cost ? '' : ' class="label"'}>${cost ?? 'Cost to come'}</dd></div>`).join('')}</dl>
     </div>
@@ -70,6 +70,9 @@ const place = main.querySelector<HTMLElement>('.place')!;
 if (reducedMotion() || !stage.available) document.documentElement.classList.add('is-short');
 if (!stage.available) document.documentElement.classList.add('no-car');
 const why = main.querySelector<HTMLElement>('.why')!;
+const help = main.querySelector<HTMLElement>('.help')!;
+const helpPin = help.querySelector<HTMLElement>('.help__pin')!;
+const road = help.querySelector<HTMLElement>('.road')!;
 const flyby = main.querySelector<HTMLElement>('.flyby')!;
 const contact = main.querySelector<HTMLElement>('.photo')!;
 const whites = [...main.querySelectorAll<HTMLElement>('.on-paper')];
@@ -190,6 +193,10 @@ function frame(now: number) {
       stage.render(reducedMotion() ? (t < 0.5 ? from : next) : mixPose(from, next, smooth(t)));
     }
   }
+  // The tire is halfway in when the screen settles, and rolls out as the screen leaves.
+  const rolled = (y - steps.help + vh) / (help.offsetHeight + vh * 0.5);
+  if (reducedMotion()) rollTire(road, 0.6);
+  else if (rolled > -0.5 && rolled < 1.5) rollTire(road, rolled);
   const behindHeader = (el: HTMLElement) => {
     const { top, bottom } = el.getBoundingClientRect();
     return top < 40 && bottom > 40;
@@ -204,15 +211,18 @@ function frame(now: number) {
   if (more) request();
 }
 
-/** Scroll positions, in pixels: where the reveal ends, the logo step and then the car start to leave, the flyby starts, and the photo is in place. */
-let steps = { reveal: 0, leave: 0, away: 0, flyby: 0, contact: 0 };
+/** Scroll positions, in pixels: where the reveal ends, the logo step and then the car start to leave, Ways to help is in place, the flyby starts, and the photo is in place. */
+let steps = { reveal: 0, leave: 0, away: 0, help: 0, flyby: 0, contact: 0 };
 function measure() {
   const end = reveal.offsetHeight - place.offsetHeight;
   const { h } = stage.viewport;
+  // Hold still for the tire only where everything fits. Otherwise the words would stop halfway under the header.
+  help.style.height = helpPin.offsetHeight > h + 1 ? 'auto' : '';
   steps = {
     reveal: end,
     leave: end + Math.max(0, place.offsetHeight - h),
     away: why.offsetTop + Math.max(0, why.offsetHeight - h),
+    help: help.offsetTop,
     flyby: flyby.offsetTop,
     contact: contact.offsetTop,
   };

@@ -63,12 +63,21 @@ body > .site-header { mix-blend-mode: normal; }
 /* ---------- What you get, and ways to help ---------- */
 /* Plain and still. After the moving scenes, this is where people read. */
 .terms { position: relative; min-height: 100vh; min-height: 100svh; padding: 6rem var(--edge) var(--edge); display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; background: #fff; color: #000; }
-.terms h2:not(.huge) { font-size: inherit; font-weight: 400; }
 .terms .huge { max-width: 9.5em; margin-top: 1.25rem; }
 .terms__more { flex: none; width: min(24rem, 32vw); display: grid; gap: 0.75rem; }
 
-.terms h3 { font-size: inherit; font-weight: 600; }
-.costs div { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding: 0.6rem 0; border-top: 1px solid #000; }
+/* The words fill the top, the costs sit along the bottom, and the tire takes all the height between them. */
+.help { position: relative; height: 160vh; height: 160svh; background: #fff; color: #000; }
+.is-short .help { height: auto; }
+.help__pin { position: sticky; top: 0; min-height: 100vh; min-height: 100svh; padding: 6rem var(--edge) var(--edge); display: flex; flex-direction: column; overflow: clip; }
+.help h2 { font-size: inherit; font-weight: 400; }
+.help .huge { margin-top: 1.25rem; }
+.help li { display: inline; }
+.road { position: relative; flex: 1; min-height: 11rem; margin: 2rem calc(var(--edge) * -1) 1.25rem; border-bottom: 2px solid #000; }
+.tire { position: absolute; left: 0; bottom: 0; height: 100%; aspect-ratio: 1; }
+.tire__name { fill: #fff; font-size: 13px; font-weight: 700; font-stretch: 115%; text-anchor: middle; }
+.help h3 { font-size: inherit; font-weight: 600; }
+.costs { display: grid; grid-template-columns: repeat(6, auto); justify-content: space-between; gap: 0.75rem 1rem; margin-top: 0.75rem; }
 .costs dd { margin: 0; }
 
 /* The photos take whatever height the words leave. */
@@ -82,7 +91,7 @@ body > .site-header { mix-blend-mode: normal; }
 .terms__photos .label { position: absolute; left: 0.875rem; right: 0.875rem; bottom: 0.75rem; color: #fff; }
 
 /* Overlap a hair, or the black behind shows between them on some screens. */
-.terms + .terms { margin-top: -1px; }
+.terms + .help { margin-top: -1px; }
 
 /* ---------- The flyby and the photo ---------- */
 #car { transform-origin: 0 0; }
@@ -125,6 +134,9 @@ body > .site-header { mix-blend-mode: normal; }
   .terms--hire { grid-template: minmax(18rem, 1fr) auto auto / 1fr; gap: 1.5rem; padding-top: 5rem; }
   .terms__photos { grid-template: 1.4fr 1fr / 1fr 1fr; gap: 0.5rem; }
   .terms__photos li:first-child { grid-area: 1 / 1 / auto / -1; }
+  .help__pin { padding-top: 5rem; }
+  .road { margin-block: 1.25rem 1rem; }
+  .costs { grid-template-columns: 1fr 1fr; justify-content: stretch; }
   .photo { justify-content: flex-start; gap: 4.5rem; padding-top: 5rem; }
   .photo__slot { width: calc(100% - 16px); min-width: 0; margin: 8px; }
   .photo__text { flex-direction: column; align-items: flex-start; }
