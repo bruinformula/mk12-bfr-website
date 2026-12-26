@@ -22,6 +22,25 @@ Students and sponsors, equally. The main page doesn't split them up, because the
 
 The split happens only at the end, with two equal actions: **Join** and **Sponsor**.
 
+### Who we picture
+
+Our guesses, not research. Replace them after watching real people use the site.
+
+| Who | Arrives thinking | Needs to leave with | Shortest path |
+|---|---|---|---|
+| **A new student**, any major, no experience, probably on a phone | "Am I good enough for this?" | What they'd learn, how joining works, the form | Join, then the form |
+| **A student who knows what they like**, such as circuits or code | "Where would I fit?" | One subteam, what it makes, who leads it | Subteams, then its page, then Join |
+| **Someone at a company**, with a few minutes and a boss to convince | "Is this worth our money?" | Proof, what sponsors get, a person to write to | Sponsor us, then the email |
+
+User stories to test against:
+
+- As a new student, I can find out how to join without reading about the car.
+- As a student, I can reach any subteam's page in two clicks from anywhere, without using the 3D car.
+- As a sponsor, I can see our logo on the car and send the picture to my boss.
+- As anyone, I can do all of it with a keyboard, on a phone, or with motion turned off.
+
+**The test:** five people who have never seen the site, one task each from the stories above, on their own phone. Watch without helping.
+
 ## 3. Main page story
 
 One continuous scroll through three "rooms": black, white, black. The car connects them. **Join** and **Sponsor** stay in the header the whole time, so nobody has to finish the story to act.
@@ -146,21 +165,70 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 **Later:** a small shop for shirts and stickers, probably print on demand. In-house with Stripe is preferred, with Shopify as the fallback. UCLA name and trademark approval comes first, because it may limit which printer we can use.
 **Not planned:** blog, member login.
 
-### Car page (agreed idea, details assumed)
+### Car page (agreed)
 
 **Why:** a student sees where they'd fit, and a sponsor sees how much engineering is in the car.
 
-- The car fills the screen. Visitors can spin it and take it apart.
+- The car fills the screen. Visitors can turn it, move it, zoom, take it apart, and switch on the wind tunnel, wiring, track and driving.
 - Picking a subteam highlights its parts and fades the rest. Picking a part shows which subteam made it.
-- A small panel says what the subteam does and links to its page.
+- A short blurb says what the subteam does, with a link to its full page.
 - Subteams without an obvious part still get something true to show: wiring for Software, tires for Vehicle Dynamics, the livery for Marketing, the whole car for Business.
 
-### Subteam pages (agreed idea, details assumed)
+- Built as `car.html`. It is for exploring. The Subteams tab (`subteams.html`) is the direct way to a subteam: a plain list, because finding one shouldn't take working a 3D model.
+- Blurbs are shortened from the team's current site. Still needed from the team: words for Data Acquisition and EDI, and a check of the rest.
+
+### Subteam pages (agreed)
 
 **Why:** answer "what would I actually do here?"
 
-- One template for every subteam. It opens on the same view of their parts, so it feels like zooming in from the car page.
-- What they do, what they made this year, photos, the tools they use, and what a new member does first.
+- One template for every subteam. Real photos lead: parts, people and the shop. The 3D car is only a small "you are here".
+- Who leads it, what each of its parts does, how it was engineered, how the subteam is organized, and which subteams it works with.
+- The team's Notion page lists 10 subteams, and Data Acquisition is one too (Aerodynamics, Chassis, Driver Interface, Suspension, Vehicle Dynamics, Drivetrain, Powertrain, High Voltage, Low Voltage, Software) and 3 committees (Business, Marketing, EDI).
+
+- Draft built as `subteam.html`. The words are shortened from the team's current site, plus general car knowledge. Data Acquisition isn't on that site, so its words are ours. The "who works with whom" lines are partly our reading of it. The leads must check all of it.
+- Still needed: leads' names and photos, how each subteam splits up its work, about 47 photos, and everything for EDI.
+
+### Join page (draft built)
+
+**Why:** a student learns what they could learn here, and knows exactly where to show up.
+
+- No open roles: there aren't any. It's about what you can learn.
+- The car starts as a drawing. Each skill makes one more part of it real.
+- Then how you become a member: general meeting, new member projects, and your @bruinracing.org email at the end of winter.
+- Then common questions, and the Saturday workday, ending on a photo of the shop.
+- Facts come from the team's [Quick info for new members](https://bruinformularacing.notion.site/Quick-Info-For-Prospective-New-Members-fd05314475b14a57b064e322df3b4b70) page. "No membership fees" is from the team's GoFundMe.
+
+### Donate page [proposed]
+
+**Why:** give family, alumni and friends a reason to give, and show where the money goes. Companies still go to Sponsor us.
+
+Borrowed from nonprofits:
+
+- [DonorsChoose](https://www.donorschoose.org/about): you give to a specific thing, then hear how each dollar was spent.
+- [GiveDirectly](https://www.givedirectly.org/): a few big numbers, and each amount says what it does.
+- [charity: water](https://www.charitywater.org/our-approach/100-percent-model): one clear promise about where the money goes.
+
+Proposed order:
+
+1. **Why BFR.** One line and a photo of the team. No 3D car on this page.
+2. **What your money buys.** Photos of real parts with what each one costs. Needs real prices.
+3. **What it did last year.** 26th of 89, all four dynamic events, and the first BFR electric car to pass every inspection.
+4. **Who it helps.** Students don't pay membership fees. Needs one or two real student quotes.
+5. **Where every dollar goes.** Parts, services and travel. Needs the budget.
+6. **Donate.** Links to the team's GoFundMe, so we never handle payments.
+
+### Gallery page (built, needs photos)
+
+- An endless wall of team photos you can drag in any direction. Click one to see it large, with who, where and what year.
+- Needs about 40 photos. Phone photos are fine, and messy shop shots beat posed ones.
+
+### History page (empty for now)
+
+- The team's own history, not the history of electric racing. Until it is built, it links to the past cars on the current live site.
+- Founded in 2012. The live site lists results for Mk. 5 and Mk. 7 to 11. The big moment is giving up the best gas car (10th of 114 in 2023) to start over with electric.
+- **[assumed]** Overlapping silhouettes, one shape per car, like the NASA booklet covers.
+- Missing: Mk. 1 to 4 and Mk. 6. Ask alumni.
+- Real photos, no 3D car.
 
 ### Sponsors page (mockup built)
 
@@ -338,12 +406,11 @@ The nose shape, panels and camera moves all have to be set again when the team's
 - Who sponsors should talk to, and how soon they reply.
 - The last date a logo can go on Mk. XII.
 
-**Later:** a separate donate page for individuals, families and alumni.
+Individuals, families and alumni get their own Donate page. See above.
 
 ### Other pages [assumed]
 
 - **Garage:** past cars with photos and results.
-- **Join:** when and where to show up, and help picking a subteam.
 - **Team and alumni.**
 
 ## 11. Process
@@ -371,6 +438,6 @@ One person makes the final call at each gate. Don't start a step until the one b
 4. Does this replace bruinformula.com, including fundraising and alumni pages?
 5. Can Mk. XII CAD be shown publicly, and at what level of detail?
 6. Do sponsors have logo placement requirements?
-7. How many subteams are there this year? bruinformula.com lists 12, but our main page says six.
+7. ~~How many subteams are there this year?~~ Answered: 11 subteams and 3 committees. The main page and the Car page both say so.
 8. Where can logos go on the real car, and does the spot or size depend on how much a sponsor gives?
 9. Which sponsors belong in which tier, and do donated parts count the same as cash?
