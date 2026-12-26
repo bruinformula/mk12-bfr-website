@@ -13,6 +13,8 @@
 
 .build-text { position: absolute; inset: auto var(--edge) var(--edge); display: flex; justify-content: space-between; align-items: flex-end; gap: 1.25rem 3rem; }
 .build-text p { width: 19em; text-wrap: pretty; }
+/* The paper is on the canvas behind, where the link's block can't blend with it. So the link is made white on black, then inverted. */
+.build-text a { display: table; margin-top: 0.3rem; color: #fff; filter: invert(1); }
 
 @media (max-width: 1100px) {
   .build-text { flex-direction: column; align-items: flex-start; }

@@ -11,7 +11,7 @@ const PAGE = [
 // The outside addresses are the current live site, until the new pages exist.
 const SITE = [
   ['Car', 'car.html'],
-  ['Subteams', 'https://www.bruinformula.com/subteams'],
+  ['Subteams', 'subteams.html'],
   ['Team', 'https://www.bruinformula.com/our-team'],
   ['Alumni', 'https://www.bruinformula.com/our-alumni'],
   ['Gallery', 'https://www.bruinformula.com/gallery'],

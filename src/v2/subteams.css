@@ -1,0 +1,33 @@
+.on-paper { background: #fff; color: #000; }
+main p, .teams a span { text-wrap: pretty; }
+
+.teams { padding: 8rem var(--edge) 6rem; }
+.teams > p { max-width: 34em; margin-top: 1.25rem; }
+.teams .plain { display: table; }
+
+/* The block lies over the rows and flips the words under it. */
+.teams__lists { position: relative; isolation: isolate; margin: 3rem calc(var(--edge) * -1) 0; background: #fff; }
+.teams__lists .marker { z-index: 1; mix-blend-mode: difference; }
+.teams h2 { padding: 0 var(--edge) 0.75rem; font-size: inherit; font-weight: 400; }
+.teams ul + h2 { margin-top: 3.5rem; }
+/* Rows touch, so there's no dead space between them. */
+.teams li a { position: relative; display: grid; grid-template-columns: 1fr 1.6fr 1.2fr; gap: 0.25rem 2rem; align-items: baseline; padding: 1rem var(--edge); }
+.teams li a::before { content: ''; position: absolute; inset: 0 var(--edge) auto; border-top: 1px solid #000; }
+.teams li a:hover { text-decoration: none; }
+.teams li a.is-pressed { scale: none; }
+.teams b { font-weight: 650; }
+
+.end { min-height: 60vh; min-height: 60svh; padding: 6rem var(--edge) var(--edge); display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; }
+.end > div { flex: none; width: min(26rem, 34vw); display: grid; gap: 0.75rem; justify-items: start; }
+
+@media (max-width: 1100px) {
+  .teams li a { grid-template-columns: 1fr 2fr; }
+  .teams li .label { grid-column: 2; }
+}
+@media (max-width: 700px) {
+  .teams { padding-top: 6rem; }
+  .teams li a { grid-template-columns: 1fr; }
+  .teams li .label { grid-column: 1; }
+  .end { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 1rem; }
+  .end > div { width: 100%; }
+}

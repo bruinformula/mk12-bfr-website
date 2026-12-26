@@ -8,14 +8,15 @@ interface Callout {
   side: 'left' | 'right';
 }
 
-/** Listed top to bottom within each column, so leaders do not cross. */
+/** Names match data-teams.ts. Listed top to bottom within each column, so leaders do not cross. */
 const CALLOUTS: Callout[] = [
   { anchor: 'rearWing', part: 'Rear wing', team: 'Aerodynamics', side: 'left' },
-  { anchor: 'motor', part: 'Motor', team: 'Powertrain & High Voltage', side: 'left' },
+  { anchor: 'motor', part: 'Motor', team: 'Powertrain', side: 'left' },
   { anchor: 'accumulator', part: 'Battery pack', team: 'Powertrain & High Voltage', side: 'left' },
-  { anchor: 'body', part: 'Body', team: 'Chassis & Composites', side: 'right' },
-  { anchor: 'steeringWheel', part: 'Driver controls', team: 'Electronics & Software', side: 'right' },
-  { anchor: 'suspension', part: 'Suspension', team: 'Suspension & Vehicle Dynamics', side: 'right' },
+  { anchor: 'frame', part: 'Frame', team: 'Chassis', side: 'left' },
+  { anchor: 'body', part: 'Bodywork', team: 'Aerodynamics', side: 'right' },
+  { anchor: 'steeringWheel', part: 'Driver controls', team: 'Driver Interface', side: 'right' },
+  { anchor: 'suspension', part: 'Suspension arms', team: 'Suspension', side: 'right' },
   { anchor: 'frontWing', part: 'Front wing', team: 'Aerodynamics', side: 'right' },
 ];
 
@@ -82,8 +83,8 @@ export const build: Section = {
       <svg class="build-leaders" aria-hidden="true"></svg>
       <ul class="build-callouts" aria-label="Which subteam makes each part"></ul>
       <div class="build-text">
-        <h2 class="huge">Six subteams.<br>One car.</h2>
-        <p>Five make the parts you see here. Business &amp; Operations covers sponsors, media and logistics.</p>
+        <h2 class="huge">11 subteams.<br>One car.</h2>
+        <p>Three committees handle sponsors, marketing and inclusion. <a class="plain" href="subteams.html">See what each subteam makes</a></p>
       </div>`;
     svg = pin.querySelector('svg')!;
     const list = pin.querySelector('ul')!;
