@@ -33,7 +33,7 @@ const SPOT_VIEWS: Record<SpotName, Partial<CarPose>> = {
 };
 
 /** For trying real artwork while we build: sponsor.html?samples */
-const SAMPLES = new URLSearchParams(location.search).has('samples') ? ['rivian.png', 'northrop-grumman.png', 'skf.png', 'tesla.png', 'digikey.jpg'] : [];
+const SAMPLES = new URLSearchParams(location.search).has('samples') ? ['rivian.webp', 'northrop-grumman.webp', 'skf.webp', 'tesla.webp', 'digikey.webp'] : [];
 
 interface Spot extends Placement {
   on: boolean;
