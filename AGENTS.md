@@ -9,11 +9,6 @@ Before changing a page, read:
 1. `DESIGN_SYSTEM.md`: visual rules, code structure, known issues (including scroll)
 2. `PRD.md`: goal, audience, story, facts we can prove
 
-Design skills are in `.agents/skills/` (`.claude/skills/` links to the same files):
-
-- `design-council`: judging a design decision
-- `design-ops`: handoff and design checks
-
 ## Commands
 
 ```bash

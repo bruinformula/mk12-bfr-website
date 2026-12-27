@@ -4,3 +4,6 @@ dist/
 .env*
 *.local
 .vercel
+# Design skills stay on each person's computer
+.agents/
+.claude/skills/
