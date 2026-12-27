@@ -244,6 +244,9 @@ Patterns we decided against: cards (a line and space already group things, and b
 - A section can return `pose()` for one unbroken camera move instead of gliding between `poses()`. `race` does this.
 - `sections/airflow.ts`: the wind tunnel text. It traces the car's outline from the model, so it follows a new car automatically. Drawing stops once the letters settle. It's a look, not a simulation, so never present it as aero data.
 - `sections/header.ts`: the nav, on every page. What we are on the left, what you can do on the right, with Sponsor us as the one solid block. A line rests under the current page, slides to the link you point at and rises into a block. It leaves when you scroll on. When you scroll back it returns on solid black (`is-solid`), so it never lies across a headline. The logo lands exactly where it rests at the top of the page, so `is-solid` must never change the top padding. The page settling onto a screen, or an iPhone bouncing past its end, doesn't bring it back. At 900px and under, the links open as a full screen from a Menu button.
+- `shop.ts`, `smoke.ts`: the Shop placeholder. `smoke.ts` works out the air on a coarse grid and draws the threads on a plain 2D canvas, without three.js. The logo is a solid shape in that air, so the smoke parts around it. It's a look, not a measurement, so never present it as aero data.
+  - The bouncing logo is the one exception to "nothing bounces", and it turns yellow, blue and white in turn. Both are the DVD screensaver joke, so don't reuse them elsewhere.
+  - With reduced motion the picture holds still until Play. The logo can still be moved by hand.
 - `soon.ts`: the empty History page, which links to the current live site until it is built.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 

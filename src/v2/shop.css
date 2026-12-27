@@ -1,0 +1,16 @@
+/* The tunnel fills what the header and the words leave, so the smoke never runs behind either. */
+.tunnel { display: grid; grid-template: "toggle toggle" auto "air air" minmax(0, 1fr) "title words" auto / 1fr auto; align-items: end; gap: 0 2rem; min-height: 0; height: 100vh; height: 100svh; padding-top: 5rem; }
+.tunnel__air { grid-area: air; position: relative; align-self: stretch; margin: 0.5rem calc(var(--edge) * -1) 1.5rem; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.tunnel__air canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.tunnel__logo { position: absolute; left: 0; top: 0; width: min(24%, 20rem, 34svh); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; will-change: translate; }
+.tunnel__logo.is-held { cursor: grabbing; }
+.tunnel__logo svg { display: block; width: 100%; }
+.tunnel__toggle { grid-area: toggle; justify-self: start; margin-left: -0.75rem; }
+.tunnel h1 { grid-area: title; }
+.tunnel p { grid-area: words; }
+
+@media (max-width: 700px) {
+  .tunnel { grid-template: "toggle" auto "air" minmax(0, 1fr) "title" auto "words" auto / 1fr; }
+  .tunnel__logo { width: min(42%, 34svh); }
+  .tunnel p { margin-top: 1rem; }
+}

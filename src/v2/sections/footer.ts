@@ -21,6 +21,7 @@ const SUPPORT = [
   ['Join', 'join.html'],
   ['Sponsor us', 'sponsor.html'],
   ['Our sponsors', 'sponsors.html'],
+  ['Shop, coming soon', 'shop.html'],
 ];
 const SOCIAL = [
   ['Instagram', 'https://www.instagram.com/bruinformula/'],
@@ -47,7 +48,7 @@ export function mountFooter(el: HTMLElement, home = '', current = '') {
     <nav class="footer__links label" aria-label="Footer">
       ${list(home ? 'Main page' : 'On this page', PAGE, '', home)}
       ${list('The team', SITE)}
-      ${list('Get involved', support, '<li class="footer__soon">Shop, coming soon</li>')}
+      ${list('Get involved', support)}
       ${list('Follow', SOCIAL)}
     </nav>
     <div class="footer__end label">

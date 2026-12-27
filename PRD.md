@@ -223,6 +223,12 @@ Proposed order:
 - An endless wall of team photos you can drag in any direction. Click one to see it large, with who, where and what year.
 - Needs about 40 photos. Phone photos are fine, and messy shop shots beat posed ones.
 
+### Shop page (a placeholder, until there is something to sell)
+
+- The logo bounces around a wind tunnel like the old DVD player screensaver, and white smoke streams around it. Visitors can throw the logo and stir the smoke. Then "Shop" and "Coming soon. Shirts and stickers."
+- Linked from the footer only. An unfinished page shouldn't compete with Join and Sponsor us in the header.
+- No made-up products, prices or launch date, and no AI-generated art.
+
 ### History page (empty for now)
 
 - The team's own history, not the history of electric racing. Until it is built, it links to the past cars on the current live site.
