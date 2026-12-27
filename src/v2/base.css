@@ -39,6 +39,8 @@ main:focus { outline: none; }
 /* Everything presses in at once and lets go slower. `press.ts` sets the class. */
 a, button, .go { touch-action: manipulation; -webkit-tap-highlight-color: transparent; transition: scale 0.35s var(--ease); }
 .is-pressed { scale: 0.96; transition-duration: 0.06s; }
+/* What shrinks still answers at its full size. Otherwise a click on the very edge lands on whatever is behind. */
+:is(.go, .site-header__block, .wall__photo).is-pressed::after { content: ''; position: absolute; inset: -2.1%; }
 
 /* `plain` is a link. `key` is a button in a group: no line until you point at it, solid while it's chosen. */
 /* The block flips whatever is under it, black to white and white to black, so the words flip exactly where it has reached. */

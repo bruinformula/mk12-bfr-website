@@ -98,7 +98,8 @@ function draw() {
   for (const t of tiles) {
     t.dx = wrap(t.x + at.x + t.w, across) - t.w;
     t.dy = wrap(t.y + at.y + t.h, t.loop) - t.h;
-    t.el.style.transform = `translate(${t.dx.toFixed(1)}px, ${t.dy.toFixed(1)}px)`;
+    // Not `transform`: the shrink on a press would scale that too, and slide the photo out from under the pointer.
+    t.el.style.translate = `${t.dx.toFixed(1)}px ${t.dy.toFixed(1)}px`;
     t.el.style.visibility = t.dx < view.w && t.dy < view.h ? '' : 'hidden';
   }
 }
