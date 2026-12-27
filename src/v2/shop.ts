@@ -1,5 +1,4 @@
 import './base.css';
-import './soon.css';
 import './shop.css';
 import logo from './bfr-logo.svg?raw';
 import { reducedMotion } from './contract';
@@ -13,7 +12,7 @@ import { Smoke } from './smoke';
 mountHeader(document.querySelector('header')!, '/', 'shop.html');
 const main = document.querySelector('main')!;
 main.innerHTML = `
-  <section class="soon tunnel">
+  <section class="tunnel">
     <div class="tunnel__air"><canvas aria-hidden="true"></canvas><div class="tunnel__logo" aria-hidden="true">${logo}</div></div>
     <button class="tunnel__toggle key label" type="button"></button>
     <h1 class="huge">Shop</h1>
