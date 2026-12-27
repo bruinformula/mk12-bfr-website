@@ -44,7 +44,6 @@ function rows(fits: (s: string) => boolean): string[] {
 
 export const people: Section = {
   id: 'people',
-  name: 'People',
   length: 3.6,
   poses: (vp) => {
     const beside =

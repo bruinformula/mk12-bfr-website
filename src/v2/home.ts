@@ -4,7 +4,6 @@ import { BASE_POSE, clamp01, mixPose, reducedMotion, smooth, type CarPose, type 
 import { colorEdges } from './edges';
 import { CarStage } from './stage';
 import { mountHeader } from './sections/header';
-import { mountProgress } from './sections/progress';
 import { hero } from './sections/hero';
 import { handoff } from './sections/handoff';
 import { design } from './sections/design';
@@ -24,7 +23,6 @@ const stage = new CarStage(canvas);
 const main = document.querySelector('main')!;
 const header = document.querySelector('header')!;
 mountHeader(header);
-const progress = mountProgress(header, sections);
 
 const nodes = sections.map((section) => {
   const el = document.createElement('section');
@@ -46,9 +44,6 @@ mountFooter(footer);
 
 const full = (k: PoseKey) => ({ ...BASE_POSE, ...k });
 
-/** Where each section starts, then the furthest the page can scroll. */
-let edges: number[] = [];
-
 function measure() {
   stage.resize();
   nodes.forEach((n) => {
@@ -56,8 +51,6 @@ function measure() {
     n.height = n.el.offsetHeight;
     n.keys = n.section.poses(stage.viewport).map(full).sort((a, b) => a.at - b.at);
   });
-  edges = [...nodes.map((n) => n.top), document.documentElement.scrollHeight - window.innerHeight];
-  progress.layout(edges);
 }
 
 function poseIn(keys: (CarPose & { at: number })[], p: number): CarPose {
@@ -113,7 +106,6 @@ function frame(now: number) {
   queued = false;
   const goal = window.scrollY;
   const y = cameraY(now, stage.viewport.h);
-  progress.update(goal, edges);
   const vh = stage.viewport.h;
   const pose = poseAt(y);
   // After the last section the car scrolls away with it instead of hanging behind the footer.

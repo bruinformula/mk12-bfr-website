@@ -44,9 +44,9 @@ Exceptions, each used in one place:
 - A line must connect two things. No decorative lines, crosshairs, coordinates or fake technical labels.
 - No cards, rounded panels or shadows.
 
-### Progress bar
+### Progress
 
-A thin bar centered in the right margin, one segment per section, each as long as that section's scroll. It fills as you go. Hovering or tabbing to a segment shows its name; clicking jumps there. On touch screens it only shows progress, and at 700px and under it's hidden. Names come from `name` on each section.
+Show progress only when there is a real sequence to count, and always with a way out beside it, like "3 of 8" and "How to join" on the Join page. The main page had a bar down its right margin. It was removed: phones never saw it, few people would know it was clickable, and the footer has the same links.
 
 ## Motion
 
@@ -230,7 +230,6 @@ Patterns we decided against: cards (a line and space already group things, and b
 - The alumni heading stays above the moving names. Join and Sponsor links align the entire closing screen when it fits, retaining focus on the requested choice.
 - A section can return `pose()` for one unbroken camera move instead of gliding between `poses()`. `race` does this.
 - `sections/airflow.ts`: the wind tunnel text. It traces the car's outline from the model, so it follows a new car automatically. Drawing stops once the letters settle. It's a look, not a simulation, so never present it as aero data.
-- `sections/progress.ts`: the progress bar.
 - `sections/header.ts`: the nav, on every page. What we are on the left, what you can do on the right, with Sponsor us as the one solid block. A line rests under the current page, slides to the link you point at and rises into a block. It leaves when you scroll on. When you scroll back it returns on solid black (`is-solid`), so it never lies across a headline. The logo lands exactly where it rests at the top of the page, so `is-solid` must never change the top padding. The page settling onto a screen, or an iPhone bouncing past its end, doesn't bring it back. At 900px and under, the links open as a full screen from a Menu button.
 - `soon.ts`: the empty History page, which links to the current live site until it is built.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.

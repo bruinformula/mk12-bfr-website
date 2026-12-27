@@ -147,7 +147,6 @@ let items: HTMLElement[] = [];
 
 export const race: Section = {
   id: 'race',
-  name: 'Race',
   length: LENGTH,
   poses(vp) {
     if (!reducedMotion()) return [{ ...lapPose(0, vp), at: 0 }, { ...lapPose(1, vp), at: 1 }];

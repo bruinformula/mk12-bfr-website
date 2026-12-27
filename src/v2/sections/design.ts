@@ -88,7 +88,6 @@ function drawView(view: View, t: number, stage: Stage) {
 
 export const design: Section = {
   id: 'design',
-  name: 'Design',
   length: 3.6,
   poses(vp) {
     const portraitPhone = vp.phone && vp.aspect < 1;

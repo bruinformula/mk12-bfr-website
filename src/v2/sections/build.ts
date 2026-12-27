@@ -57,7 +57,6 @@ function place(stage: Stage, shown: (i: number) => number, top: number) {
 
 export const build: Section = {
   id: 'build',
-  name: 'Build',
   length: 4,
   poses(vp) {
     const portraitPhone = vp.phone && vp.aspect < 1;

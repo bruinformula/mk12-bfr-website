@@ -35,7 +35,7 @@
   .site-header__menu { display: block; min-height: 44px; padding: 0 1rem; border: 0; background: #fff; color: #000; font-weight: 700; cursor: pointer; pointer-events: auto; }
   .site-header nav, .site-header .marker { display: none; }
   .has-menu { overflow: hidden; }
-  /* Doubled to win over each page's own header rules, and above the progress bar. */
+  /* Doubled to win over each page's own header rules. */
   body > .site-header.site-header.is-open { position: fixed; z-index: 11; inset: 0; height: 100vh; height: 100dvh; flex-wrap: wrap; align-content: flex-start; background: #000; color: #fff; mix-blend-mode: normal; pointer-events: auto; overflow-y: auto; transition: none; animation: menu-in 0.3s var(--ease); }
   .is-open nav { display: grid; flex-basis: 100%; gap: 1.5rem; margin-top: 1.5rem; font-size: min(var(--huge), 8svh); font-weight: 600; font-stretch: 115%; line-height: 1; letter-spacing: -0.035em; }
   .is-open nav div { display: grid; justify-items: start; gap: 0; }
