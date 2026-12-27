@@ -1,7 +1,7 @@
 import './base.css';
 import './join.css';
 import { BASE_POSE, mixPose, range, reducedMotion, smooth, type CarPose } from './contract';
-import { LINKS, PATH, QUESTIONS, SHOP, SKILLS } from './data-join';
+import { LINKS, PATH, QUESTIONS, SHOP, SKILLS, VISIT } from './data-join';
 import { assistScroll, scrollCamera } from './scroll';
 import { followEdges } from './edges';
 import { mountFooter } from './sections/footer';
@@ -21,19 +21,26 @@ main.innerHTML = `
     <div class="aside">
       <p>Every major and every year is welcome. You don’t need any experience.</p>
       ${form}
+      <p>Or come by any ${VISIT.day} during the school year at ${VISIT.time}: ${VISIT.place}.</p>
     </div>
   </section>
   <section class="learn" aria-label="What you can learn">
-    <ol class="learn__pin">
+    <div class="learn__pin">
+    <div class="learn__bar label">
+      <span aria-hidden="true"></span>
+      <a class="plain" href="#how">How to join</a>
+    </div>
+    <ol>
       ${SKILLS.map(({ skill, how, team, data }) => `
         <li class="screen">
           <h2 class="huge">${skill}</h2>
           <div class="aside"><p>${how}</p><p class="label">${team}${data ? '<span class="learn__note"> (example data, simulated lap)</span>' : ''}</p></div>
         </li>`).join('')}
     </ol>
+    </div>
     <canvas class="learn__data" aria-hidden="true"></canvas>
   </section>
-  <section class="path screen on-paper" aria-labelledby="path-title">
+  <section class="path screen on-paper" id="how" aria-labelledby="path-title">
     <h2 id="path-title">How you become a member</h2>
     <ol>
       ${PATH.map(({ when, what, detail }) => `<li><h3 class="huge">${what}</h3><div><p>${when}</p><p>${detail}</p></div></li>`).join('')}
@@ -46,16 +53,16 @@ main.innerHTML = `
   </section>
   <section class="visit screen" aria-labelledby="visit-title">
     <div class="visit__photo">${SHOP.src ? `<img src="${SHOP.src}" alt="${SHOP.alt ?? ''}">` : '<span class="label">Photo to come: a Saturday in the shop</span>'}</div>
-    <h2 class="huge" id="visit-title">See you Saturday.</h2>
+    <h2 class="huge" id="visit-title">See you ${VISIT.day}.</h2>
     <div class="aside">
-      <p>During the school year we’re in the shop every Saturday at 10 AM: Boelter Hall, room 2730A.</p>
+      <p>During the school year we’re in the shop every ${VISIT.day} at ${VISIT.time}: ${VISIT.place}.</p>
       <p>Take the alley between Boelter Hall and Parking Structure 9. The courtyard entrance is on the left, just before the steps.</p>
       ${form}
       <p><a class="plain" href="${LINKS.slack}">Join our Slack</a> with your UCLA email.</p>
     </div>
   </section>
   <footer class="footer"></footer>`;
-mountFooter(main.querySelector<HTMLElement>('footer')!, '/', 'join.html');
+mountFooter(main.querySelector<HTMLElement>('footer')!, '/');
 followEdges();
 
 const still = reducedMotion() || !stage.available;
@@ -67,6 +74,8 @@ const path = main.querySelector<HTMLElement>('.path')!;
 const ask = main.querySelector<HTMLElement>('.ask')!;
 const visit = main.querySelector<HTMLElement>('.visit')!;
 const skills = [...learn.querySelectorAll<HTMLElement>('li')];
+const bar = learn.querySelector<HTMLElement>('.learn__bar')!;
+const count = bar.querySelector('span')!;
 
 /** Screens of scrolling each skill gets, and how much of that the camera spends moving. */
 const EACH = 0.85;
@@ -81,6 +90,13 @@ function framed(view: Partial<CarPose>): CarPose {
   return aspect < 1 ? { ...pose, width: pose.width * 0.85, shift: [0, -0.13] } : { ...pose, width: pose.width * Math.max(1, aspect / 1.5), shift: [0.04, -0.13] };
 }
 const OPEN: Partial<CarPose> = { az: 48, el: 12, width: 4.3, target: [0.16, 0.4, 0] };
+/** The opening has the most words, so on phones the car sits higher than in the rest. */
+function opening(): CarPose {
+  const pose = framed(OPEN);
+  const { aspect, h } = stage.viewport;
+  if (h <= 520 && aspect > 1) return { ...pose, shift: [0.2, -0.19] };
+  return aspect < 1 ? { ...pose, width: pose.width * (h < 620 ? 1.12 : 1), shift: [0, h < 620 ? -0.2 : -0.17] } : pose;
+}
 const BODY = 5;
 const AERO = SKILLS.findIndex((s) => s.part === 4);
 const BATTERY = SKILLS.findIndex((s) => s.part === 3);
@@ -92,7 +108,7 @@ const dataShown = (q: number) => Math.min(range(q - DATA, 0.35, 0.65), 1 - range
 /** `q` counts skills: 0 = the first is arriving, 1 = the second is. Below 0 the page is still at its opening. */
 function learnPose(q: number, now: number): CarPose {
   const i = Math.max(0, Math.min(SKILLS.length - 1, Math.floor(q)));
-  const from = i ? viewOf(i - 1) : framed(OPEN);
+  const from = i ? viewOf(i - 1) : opening();
   // The first move starts early, while the opening words leave.
   const t = i ? range(q - i, 0, MOVE) : range(q, -0.8, MOVE);
   const pose = mixPose(from, viewOf(i), smooth(t));
@@ -127,10 +143,14 @@ function frame(now: number) {
   const q = (y - learn.offsetTop) / (vh * EACH);
   // From the timeline on, the screens are solid and the car is out of sight.
   if (window.scrollY > path.offsetTop + 1) return;
-  const pose = still ? framed(OPEN) : learnPose(q, now);
+  const pose = still ? opening() : learnPose(q, now);
   stage.render(pose);
   if (!still) {
     telemetry.draw(now, dataShown(q));
+    // Arrives with the first skill, so it never crosses the opening on its way up.
+    bar.classList.toggle('is-in', q > 0.08);
+    const words = `${Math.max(0, Math.min(skills.length - 1, Math.floor(q))) + 1} of ${skills.length}`;
+    if (count.textContent !== words) count.textContent = words;
     skills.forEach((li, i) => {
       // One is gone before the next arrives, so words never cross.
       const out = i === skills.length - 1 ? 0 : range(q, i + 0.94, i + 1.02);

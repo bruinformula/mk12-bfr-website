@@ -193,7 +193,8 @@ The old prototype's performance numbers (such as 215 kg and 2.7 s) have no sourc
 **Why:** a student learns what they could learn here, and knows exactly where to show up.
 
 - No open roles: there aren't any. It's about what you can learn.
-- The car starts as a drawing. Each skill makes one more part of it real.
+- The first screen has the form, and when and where to show up.
+- The car starts as a drawing. Each skill makes one more part of it real. All eight stay on this page, with a count and a "How to join" link always in view, so nobody has to finish them to act.
 - Then how you become a member: general meeting, new member projects, and your @bruinracing.org email at the end of winter.
 - Then common questions, and the Saturday workday, ending on a photo of the shop.
 - Facts come from the team's [Quick info for new members](https://bruinformularacing.notion.site/Quick-Info-For-Prospective-New-Members-fd05314475b14a57b064e322df3b4b70) page. "No membership fees" is from the team's GoFundMe.

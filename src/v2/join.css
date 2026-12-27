@@ -8,11 +8,16 @@
 .learn__pin { position: sticky; top: 0; height: 100vh; height: 100svh; }
 .learn li { position: absolute; inset: 0; min-height: 0; }
 .learn { position: relative; }
+/* How far along you are, and the way out. It sits exactly where the header does, so the header covers it when it comes back. */
+.learn__bar { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; min-height: 2.75rem; margin-top: calc(var(--edge) - 0.75rem); padding: 0 var(--edge); }
+html:not(.is-short) .learn__bar:not(.is-in, :focus-within) { opacity: 0; pointer-events: none; }
 /* Pinned with the words, under them. */
 .learn__data { position: sticky; top: 0; display: block; width: 100%; height: 100vh; height: 100svh; margin-top: -100vh; margin-top: -100svh; pointer-events: none; visibility: hidden; }
 .is-short :is(.learn__data, .learn__note) { display: none; }
 .is-short .learn { height: auto; background: #000; padding: 6rem var(--edge); }
-.is-short .learn__pin { position: static; height: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2.5rem 2rem; }
+.is-short .learn__pin { position: static; height: auto; }
+.is-short .learn__bar { position: static; margin: 0 0 1.5rem; padding: 0; }
+.is-short .learn ol { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 2.5rem 2rem; }
 .is-short .learn li { position: static; display: block; padding: 0; }
 .is-short .learn .huge { font: inherit; font-weight: 600; letter-spacing: 0; }
 .is-short .learn .aside { width: auto; gap: 0.25rem; }

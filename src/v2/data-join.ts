@@ -6,6 +6,9 @@ export const LINKS = {
   slack: 'https://ucla.enterprise.slack.com',
 };
 
+/** The weekly workday, during the school year. */
+export const VISIT = { day: 'Saturday', time: '10 AM', place: 'Boelter Hall, room 2730A' };
+
 /** What a new member can learn, in the order the car goes together. */
 export const SKILLS: {
   skill: string;
@@ -38,7 +41,7 @@ export const QUESTIONS = [
   ['Do I need experience?', 'No. Come ready to learn and we’ll teach you.'],
   ['Do I have to study engineering?', 'No. Every major and every year is welcome.'],
   ['Is there an application?', 'No. There are no interviews either. Just show up.'],
-  ['Which subteam should I pick?', 'Try as many as you like. There’s no limit.'],
+  ['Which subteam should I pick?', 'Try as many as you like. There’s no limit. <a class="plain" href="subteams.html">See all subteams</a>'],
   ['How much time does it take?', 'That’s up to you. The more you put in, the more you get out.'],
   ['What does it cost?', 'Nothing. We don’t charge membership fees.'],
 ];
