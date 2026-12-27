@@ -131,7 +131,7 @@ Bass later warned that split-screen became an empty trick when overused. We trie
 
 | Need | Source | Status |
 |---|---|---|
-| Hero video | bruinformula.com, 1080p, 37 s | Exists. Get the original file and cut a short loop |
+| Hero video | bruinformula.com, 1080p, 37 s | In place as a short loop cut from the site's copy. The original file would look sharper |
 | Car and team photos | bruinformula.com gallery | Exist. Get full-size originals |
 | 11 candid team photos, plus one of the whole team | Gallery and members' phones first. Vertical or horizontal | Placeholders for now |
 | 3 photos for "What you get": students building, wiring electronics, and writing code | Gallery and members' phones first | Placeholders for now |

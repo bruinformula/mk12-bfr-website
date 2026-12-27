@@ -48,6 +48,19 @@ Exceptions, each used in one place:
 
 Show progress only when there is a real sequence to count, and always with a way out beside it, like "3 of 8" and "How to join" on the Join page. The main page had a bar down its right margin. It was removed: phones never saw it, few people would know it was clickable, and the footer has the same links.
 
+### The opening video
+
+- **A photo comes first:** the car side on, with a slow push in. The footage loads after the rest of the page and cuts in only once it can play through.
+- The photo stays if the visitor saves data, is on 3G or slower, or the footage isn't ready in 8 seconds. Then the download stops.
+- The photo is the loop's first frame, so the footage picks up from the same picture. Recut one, recut both.
+- An animated drawing of a track edge came before the photo. It was replaced: without a car it looked empty.
+- The addresses are in `VIDEO`, so the files can move to another host.
+- Preview the photo with `/?novideo`.
+- The loop is 12 seconds cut from the 37-second video on bruinformula.com: the track, then the car on the quad driving off its logo. It skips a burned-in caption and shots too bright for white text. It has no sound, and its end runs straight into its start.
+- Never crop or zoom the footage itself. Every shot keeps its original framing, and both files match. The page only trims what doesn't fit the shape of the screen.
+- One button pauses whichever is showing.
+- The footage is darkened by 55%, so white text keeps 4.5:1 over pure white. The header doesn't blend here (`on-footage`), because blending turns gray over mid-tones.
+
 ## Motion
 
 1. **Scroll drives the car. Time drives the footage.** The footer car is on its own clock, away from the story.
@@ -240,7 +253,8 @@ Work on sections alone with `/?only=design,build`.
 
 | Asset | Where |
 |---|---|
-| Hero video | `public/media/hero.mp4` (picked up automatically; the placeholder disappears) |
+| Hero photo | `public/media/hero.jpg` (1600×900). The first frame of the hero video, under about 150 KB |
+| Hero video | `public/media/hero.mp4` (1080p) and `hero-small.mp4` (720p, for 900px and under). No sound, a short loop, under about 5 MB |
 | Floating team photos | `src` and `alt` in `PHOTOS`, `students.ts`. Vertical or horizontal both work: each slot takes the photo's shape |
 | Hiring photos (building, electronics, code) | `src` and `alt` in `HIRES`, `sponsor.ts`. They crop to fill, so keep faces near the middle |
 | Shop photo at the end of Join | `src` and `alt` in `SHOP`, `data-join.ts`. Crops to fill, so use a horizontal one |

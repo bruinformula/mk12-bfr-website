@@ -1,15 +1,27 @@
 .hero__picture, .hero__picture > * { position: absolute; inset: 0; width: 100%; height: 100%; }
-.hero__picture video { object-fit: cover; visibility: hidden; }
-#hero.has-video video { visibility: visible; }
-#hero.has-video .hero__note { display: none; }
-/* Flat darkening so white text holds up over whatever the footage does. */
-#hero.has-video .hero__picture::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.35); }
+/* Black, to match the strips Safari shows above and below the page. */
+.hero__picture { overflow: hidden; background: #000; }
+.hero__picture img, .hero__picture video { object-fit: cover; }
+/* A slow push in on the car, and back. */
+.hero__picture img { transform-origin: 60% 55%; animation: hero-push 14s ease-in-out infinite alternate; }
+#hero.is-still img, #hero.has-video img { animation-play-state: paused; }
+@keyframes hero-push { to { transform: scale(1.05); } }
+.hero__picture video { opacity: 0; }
+#hero.has-video video { opacity: 1; }
+/* Flat darkening. At this strength white text keeps 4.5:1 even over pure white footage. */
+.hero__picture::after { content: ''; position: absolute; inset: 0; background: rgb(0 0 0 / 0.55); }
 #hero { color: #fff; }
+/* Blending turns gray over mid-tone footage, where nothing is readable. Here the header is simply white. */
+.on-footage .site-header { mix-blend-mode: normal; }
 .hero__text { position: absolute; left: var(--edge); right: var(--edge); bottom: var(--edge); display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem 3rem; }
 .hero__text h1 { max-width: 7em; margin-left: -0.05em; }
 .hero__text p { width: 17em; flex: none; text-wrap: balance; }
-.hero__note, .hero__toggle { position: absolute; top: calc(var(--edge) + 3.25rem); left: var(--edge); }
-.hero__toggle.key { position: absolute; margin-left: -0.75rem; color: #fff; }
+.hero__toggle { position: absolute; top: calc(var(--edge) + 3.25rem); left: var(--edge); }
+.hero__toggle.key { position: absolute; isolation: isolate; margin-left: -0.75rem; color: #fff; }
+/* No blending over footage, for the same reason as the header. */
+.hero__toggle.key::after { z-index: -1; mix-blend-mode: normal; }
+.hero__toggle.key:focus-visible { color: #000; }
+@media (hover: hover) { .hero__toggle.key:hover { color: #000; } }
 /* The cut: no fade. Transparent, so nothing wipes across the car when it appears. */
 #hero.is-cut { background: none; }
 #hero.is-cut .pin { visibility: hidden; }
@@ -17,14 +29,3 @@
   .hero__text { flex-direction: column; align-items: flex-start; }
   .hero__text p { width: auto; }
 }
-/* On tall screens, lift the placeholder so its white kerb stays clear of the headline. */
-.hero__picture { background: #111; }
-@media (max-aspect-ratio: 1/1) {
-  .hero__picture svg { transform: translateY(-22%); }
-  /* Lifted this far, the horizon is a hard line just under the logo. */
-  .hero__picture rect { fill: #000; }
-  /* Black, to match the strips Safari shows above and below the page. */
-  .hero__picture { background: #000; }
-}
-/* Wide crops put the kerb directly under the supporting sentence. */
-@media (min-aspect-ratio: 17/10) { .hero__picture svg { transform: translateY(-16%); } }

@@ -24,5 +24,6 @@ npx tsc --noEmit   # must pass
 
 - `/?only=race,people` shows only those sections.
 - `/?still` shows the reduced-motion version.
+- `/?novideo` shows the opening as a slow connection gets it.
 
 After a visual change, look at it at 1440, 1024 and 375 pixels wide, and scroll through the sections before and after it.

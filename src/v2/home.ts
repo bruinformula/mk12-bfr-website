@@ -112,6 +112,8 @@ function frame(now: number) {
   const last = nodes[nodes.length - 1];
   canvas.style.transform = `translateY(${-Math.max(0, window.scrollY - (last.top + last.height - vh))}px)`;
   document.documentElement.classList.toggle('on-paper', pose.paper > 0.5);
+  const first = nodes[0];
+  document.documentElement.classList.toggle('on-footage', first.section === hero && goal < first.top + first.height - stage.viewport.h);
   colorEdges(pose.paper > 0.5 ? '#fff' : '#000');
   const covered = nodes.some((n) => n.section.opaque && y >= n.top && y + vh < n.top + n.height);
   if (!covered) stage.render(pose);
