@@ -229,6 +229,13 @@ Proposed order:
 - Linked from the footer only. An unfinished page shouldn't compete with Join and Sponsor us in the header.
 - No made-up products, prices or launch date, and no AI-generated art.
 
+### Hidden arcade
+
+- An easter egg with small games that nod to classics. It should look nothing like the site.
+- **Photo Finish** (built): photograph the car as it comes past. A nod to Pokémon Snap and Duck Hunt, with a laughing bear when you miss.
+- **Next:** a top-down driving game, a nod to the first GTA.
+- Our own names, art and sounds. No AI-generated art.
+
 ### History page (empty for now)
 
 - The team's own history, not the history of electric racing. Until it is built, it links to the past cars on the current live site.

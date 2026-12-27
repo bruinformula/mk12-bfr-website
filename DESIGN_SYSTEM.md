@@ -247,6 +247,10 @@ Patterns we decided against: cards (a line and space already group things, and b
 - `shop.ts`, `smoke.ts`: the Shop placeholder. `smoke.ts` works out the air on a coarse grid and draws the threads on a plain 2D canvas, without three.js. The logo is a solid shape in that air, so the smoke parts around it. It's a look, not a measurement, so never present it as aero data.
   - The bouncing logo is the one exception to "nothing bounces", and it turns yellow, blue and white in turn. Both are the DVD screensaver joke, so don't reuse them elsewhere.
   - With reduced motion the picture holds still until Play. The logo can still be moved by hand.
+- `arcade.html`, `arcade.ts`, `arcade.css`, `arcade/`: the hidden arcade. It has its own PS1 look on purpose, and shares no styles with the site.
+  - `secret.ts` is the way in: type "bfr" or the Konami code on any page, or tap the logo five times on the Shop page. Nothing links to it.
+  - `psx.ts` makes the look (few pixels, corners that jump, few colors). `models.ts` builds everything from blocks in code. `sound.ts` makes every sound from tones and noise. No outside art.
+  - `photo.ts` is Photo Finish. The passes, their speeds and the scoring are at the top and in `rate`.
 - `soon.ts`: the empty History page, which links to the current live site until it is built.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 

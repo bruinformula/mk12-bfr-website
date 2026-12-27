@@ -5,6 +5,7 @@ import logo from './bfr-logo.svg?raw';
 import { reducedMotion } from './contract';
 import { mountFooter } from './sections/footer';
 import { mountHeader } from './sections/header';
+import { openArcade } from './secret';
 import { Smoke } from './smoke';
 
 // The shop, until there is something to sell: our logo bouncing around a wind tunnel. You can throw it, and stir the air.
@@ -35,7 +36,7 @@ const COLORS = ['#fff', 'var(--yellow)', 'var(--blue)'];
 let color = 0;
 /** Its usual speed, in pixels a second. After a throw it slows back down to this. */
 let cruise = 0;
-let grip: { id: number; dx: number; dy: number } | null = null;
+let grip: { id: number; dx: number; dy: number; x: number; y: number; t: number } | null = null;
 
 let paused = reducedMotion();
 let away = false;
@@ -134,13 +135,24 @@ mark.addEventListener('pointerdown', (e) => {
   if (e.button !== 0 || grip) return;
   e.preventDefault();
   follow(e);
-  grip = { id: e.pointerId, dx: hand.x - drift.x, dy: hand.y - drift.y };
+  grip = { id: e.pointerId, dx: hand.x - drift.x, dy: hand.y - drift.y, x: hand.x, y: hand.y, t: e.timeStamp };
   mark.setPointerCapture(e.pointerId);
   mark.classList.add('is-held');
   run();
 });
+/** Five quick taps open the hidden arcade. Each one shakes the logo harder, as a hint. */
+let taps = 0;
+let tapped = -Infinity;
+function tap(now: number) {
+  taps = now - tapped < 1500 ? taps + 1 : 1;
+  tapped = now;
+  if (taps >= 5) return openArcade();
+  const turn = taps * 4;
+  if (!reducedMotion()) mark.querySelector('svg')!.animate([0, turn, -turn, turn / 2, 0].map((r) => ({ rotate: `${r}deg` })), 320);
+}
 const release = (e: PointerEvent) => {
   if (e.pointerId !== grip?.id) return;
+  if (e.type === 'pointerup' && e.timeStamp - grip.t < 350 && Math.hypot(hand.x - grip.x, hand.y - grip.y) < 8) tap(e.timeStamp);
   grip = null;
   mark.classList.remove('is-held');
 };
