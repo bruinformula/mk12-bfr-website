@@ -46,7 +46,7 @@ User stories to test against:
 One continuous scroll through three "rooms": black, white, black. The car connects them. **Join** and **Sponsor** stay in the header the whole time, so nobody has to finish the story to act.
 
 1. **Hero (black).** The existing track video, full-bleed. Team name and one line of text.
-2. **Handoff (black).** Video cuts to black. The car appears, whole. One line: UCLA, founded 2012, student-built.
+2. **Handoff (black).** The video dissolves into the 3D car, side on like the real one, which turns until it is seen whole. One line: UCLA, founded 2012, student-built.
 3. **Pinned car, four beats [assumed]:**
    1. *Design (white):* the background becomes drawing paper and the car becomes a line drawing with dimensions. The retro-engineering moment.
    2. *Build (white):* the drawing comes apart, with callouts naming the subteam behind each part. Then "Built by students." in huge type, with photos of the team drifting past it: in the shop, late nights, at competition, having fun. It ends on the whole team.

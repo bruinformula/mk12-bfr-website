@@ -19,8 +19,8 @@ let settling = false;
 /** Whether the page is moving by itself, onto the nearest screen. */
 export const snapping = () => settling;
 
-/** Only the gaps between screens snap. Leave each screen's own animation free. An `onward` gap is only ever finished, never undone. */
-export function assistScroll(transitions: () => [start: number, end: number, onward?: boolean][]) {
+/** Only the gaps between screens snap. Leave each screen's own animation free. An `onward` gap is only ever finished, never undone. `tip` is how far across a gesture must get to carry on, from whichever side it came. */
+export function assistScroll(transitions: () => [start: number, end: number, onward?: boolean, tip?: number][]) {
   // A passive wheel event may arrive after the compositor has already moved.
   let settled = window.scrollY;
   let gesture = false;
@@ -57,12 +57,12 @@ export function assistScroll(transitions: () => [start: number, end: number, onw
     if (document.activeElement?.matches('input[type=text]')) return;
     if (!moved || reducedMotion() || (window.visualViewport?.scale ?? 1) !== 1) return;
     const bottom = document.documentElement.scrollHeight - window.innerHeight;
-    for (const [start, next, onward] of transitions()) {
+    for (const [start, next, onward, tip = 0.5] of transitions()) {
       const end = Math.min(next, bottom);
       if (settled <= start || settled >= end) continue;
       if (onward && moved < 0) break;
-      const halfway = (start + end) / 2;
-      const forward = onward || (settled === halfway ? moved > 0 : settled > halfway);
+      const turn = start + (end - start) * (moved > 0 ? tip : 1 - tip);
+      const forward = onward || (settled === turn ? moved > 0 : settled > turn);
       const snap = () => {
         settling = true;
         window.scrollTo({ top: forward ? end : start, behavior: 'smooth' });

@@ -1,5 +1,5 @@
 import './hero.css';
-import { reducedMotion, type Section } from '../contract';
+import { range, reducedMotion, smooth, type Section } from '../contract';
 
 /** The track footage. Each can be any address, so the files can move to another host. The small one is for phones. */
 const VIDEO = { large: '/media/hero.mp4', small: '/media/hero-small.mp4' };
@@ -22,6 +22,8 @@ let toggle: HTMLButtonElement;
 let ready = false;
 let paused = false;
 let cut = false;
+let text: HTMLElement;
+let picture: HTMLElement;
 /** Out of sight, including after a jump further down the page. */
 let away = false;
 
@@ -70,6 +72,9 @@ function fetchVideo() {
   else video.play().catch(() => undefined);
 }
 
+/** How much of the 3D car has come up behind the footage, for a progress through the hero. */
+export const carShown = (progress: number) => (reducedMotion() ? 0 : smooth(range(progress, 0.3, 0.9)));
+
 export const hero: Section = {
   id: 'hero',
   length: 1.7,
@@ -90,6 +95,8 @@ export const hero: Section = {
     video = pin.querySelector('video')!;
     video.muted = true;
     toggle = pin.querySelector('button')!;
+    text = pin.querySelector('.hero__text')!;
+    picture = pin.querySelector('.hero__picture')!;
     paused = reducedMotion();
     toggle.addEventListener('click', () => {
       paused = !paused;
@@ -104,6 +111,11 @@ export const hero: Section = {
     else window.addEventListener('load', fetchVideo, { once: true });
   },
   update(progress) {
+    // The words go first, then the footage dissolves into the 3D car behind it. Reduced motion keeps the cut.
+    const still = reducedMotion();
+    text.style.opacity = toggle.style.opacity = String(still ? 1 : 1 - range(progress, 0.08, 0.38));
+    picture.style.opacity = String(still ? 1 : 1 - smooth(range(progress, 0.2, 1)));
+    root.classList.toggle('is-fading', !still && progress > 0.2);
     const next = progress >= 1;
     if (next === cut) return;
     cut = next;

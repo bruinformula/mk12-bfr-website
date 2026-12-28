@@ -64,7 +64,7 @@ Show progress only when there is a real sequence to count, and always with a way
 ## Motion
 
 1. **Scroll drives the car. Time drives the footage.** The footer car is on its own clock, away from the story.
-2. **Cut or glide.** Footage cuts. The car glides. Nothing bounces.
+2. **Cut or glide.** Footage cuts. The car glides. Nothing bounces. The one dissolve is the opening: the 3D car comes up side on, where the real car is in the photo, then turns into the handoff (`openingPose()` in `home.ts`). Reduced motion keeps the cut.
 3. Text holds still while it is being read. It does not fade up section by section.
 4. Drawing lines appear in the order an engineer would draw them: centerlines, extension lines, dimensions.
 5. **A line marks it, and the line rises into a solid block when you point at it.** This is the one rule for everything clickable. In fast (about 0.2s), nothing bounces. Pressing sinks the block at once (`press.ts`, `.is-pressed`). A new page wipes up over the old one. The classes are in `base.css`:
@@ -85,8 +85,8 @@ Show progress only when there is a real sequence to count, and always with a way
 
 | Section | Ground | Length in screens | What happens |
 |---|---|---|---|
-| `hero` | Video | 1.7 | Track footage, then a cut to black |
-| `handoff` | Black | 2 | The car appears whole |
+| `hero` | Video | 1.7 | Track footage, then it dissolves into the 3D car |
+| `handoff` | Black | 2 | The car turns from side on and settles, whole |
 | `design` | White | 3.6 | Side view, then plan view, with dimensions |
 | `build` | White | 4 | The car comes apart, with subteam callouts |
 | `students` | Covers the car | 5.5 | Team photos drift past "Built by students.", ending on the whole team |
@@ -274,7 +274,7 @@ Work on sections alone with `/?only=design,build`.
 ## Scroll
 
 - `scroll.ts` smooths the camera by elapsed time on the home and Sponsor us pages. It can trail the page by up to 5% of the viewport height. Jumps over half a screen and reduced motion skip smoothing.
-- When a wheel or touch gesture ends between screens, the page settles on the nearer screen. At exactly halfway, it follows the gesture. It waits 200 ms before snapping back so successive wheel ticks can add up. Inside a pinned animation, scrolling stays free. This relies on `scrollend` and skips reduced motion and pinch zoom.
+- When a wheel or touch gesture ends between screens, the page settles on the nearer screen. At exactly halfway, it follows the gesture. The opening carries on after 30% of the way, from either side, because it is longer. It waits 200 ms before snapping back so successive wheel ticks can add up. Inside a pinned animation, scrolling stays free. This relies on `scrollend` and skips reduced motion and pinch zoom.
 - The sponsor logo editor holds still for 35% of a screen after the reveal. The sponsors directory scrolls freely.
 
 ## Known issues
