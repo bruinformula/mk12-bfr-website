@@ -126,9 +126,7 @@ export const design: Section = {
     });
   },
   update(p, stage) {
-    // The car is fixed to the screen while the pin scrolls, so hold the drawing over the car.
     const top = pinEl.getBoundingClientRect().top;
-    svg.style.transform = `translateY(${-top}px)`;
     const leaving = 1 - range(-top, 0, stage.viewport.h * 0.2);
     // Clear the headline before the scroll carries it across the car.
     textEl.style.opacity = String(1 - range(-top, stage.viewport.h * 0.04, stage.viewport.h * 0.28));
