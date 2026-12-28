@@ -64,7 +64,7 @@ Show progress only when there is a real sequence to count, and always with a way
 ## Motion
 
 1. **Scroll drives the car. Time drives the footage.** The footer car is on its own clock, away from the story.
-2. **Cut or glide.** Footage cuts. The car glides. Nothing bounces.
+2. **Cut or glide.** Shots in the footage cut. The car glides. Nothing bounces. The opening lifts off the car like a curtain, at the speed of the scroll, so the car and its words arrive together. It used to cut to black: the car popped in frozen, and its words came most of a screen later.
 3. Text holds still while it is being read. It does not fade up section by section.
 4. Drawing lines appear in the order an engineer would draw them: centerlines, extension lines, dimensions.
 5. **A line marks it, and the line rises into a solid block when you point at it.** This is the one rule for everything clickable. In fast (about 0.2s), nothing bounces. Pressing sinks the block at once (`press.ts`, `.is-pressed`). A new page wipes up over the old one. The classes are in `base.css`:
@@ -85,8 +85,8 @@ Show progress only when there is a real sequence to count, and always with a way
 
 | Section | Ground | Length in screens | What happens |
 |---|---|---|---|
-| `hero` | Video | 1.7 | Track footage, then a cut to black |
-| `handoff` | Black | 2 | The car appears whole |
+| `hero` | Video | 1 | Track footage. It lifts away with the scroll |
+| `handoff` | Black | 3 | The car, whole and already turning, with its headline. The first screen of it is spent under the footage |
 | `design` | White | 3.6 | Side view, then plan view, with dimensions |
 | `build` | White | 4 | The car comes apart, with subteam callouts |
 | `students` | Covers the car | 5.5 | Team photos drift past "Built by students.", ending on the whole team |
