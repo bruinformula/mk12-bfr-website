@@ -30,8 +30,8 @@ const smoke = new Smoke(canvas);
 
 /** The logo, by its top left corner. It drifts around and bounces off the walls, like the old DVD player screensaver. */
 const drift = { x: 0, y: 0, vx: 1, vy: 1, w: 0, h: 0 };
-/** A new color at every bounce. */
-const COLORS = ['#fff', 'var(--yellow)', 'var(--blue)'];
+/** It switches color at every bounce. */
+const COLORS = ['#fff', 'var(--blue)'];
 let color = 0;
 /** Its usual speed, in pixels a second. After a throw it slows back down to this. */
 let cruise = 0;

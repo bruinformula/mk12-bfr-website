@@ -24,6 +24,9 @@ export function wake() {
   } catch { ctx = null; }
 }
 
+/** The shared audio, for sounds made in other files. Null until `wake` has run. Connect to `out` so `mute` still works. */
+export const audio = () => (ctx ? { ctx, out } : null);
+
 export function beep(freq: number, length = 0.08, wait = 0, type: OscillatorType = 'square', to = freq, loud = 0.5) {
   if (!ctx) return;
   const t = ctx.currentTime + wait;
@@ -63,14 +66,22 @@ export const sound = {
   cone: () => beep(520, 0.12, 0, 'triangle', 140),
   point: (n: number) => beep(500 + n * 90, 0.06),
   laugh: () => { for (let i = 0; i < 6; i++) beep(330 - i * 22, 0.13, i * 0.17, 'sawtooth', 190 - i * 12); },
+  squeal: () => { hiss(0.5, 2400, 0, 0.35); beep(1500, 0.4, 0, 'sawtooth', 1150, 0.05); },
+  thud: () => { beep(120, 0.18, 0, 'sine', 45, 0.9); hiss(0.12, 500, 0, 0.8); },
+  fail: () => { beep(240, 0.16, 0, 'sawtooth', 200); beep(170, 0.3, 0.16, 'sawtooth', 110); },
+  crank: () => { hiss(0.04, 900); beep(180, 0.05, 0, 'square', 120, 0.3); },
+  drop: () => { hiss(0.08, 700); beep(260, 0.07, 0.02, 'triangle', 150); beep(220, 0.06, 0.16, 'triangle', 140, 0.35); },
+  pop: () => { beep(300, 0.09, 0, 'sine', 900, 0.8); hiss(0.06, 2200, 0.03); },
+  life: () => { beep(660, 0.08); beep(880, 0.08, 0.08); beep(1320, 0.2, 0.16); },
   win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => beep(f, 0.14, i * 0.12)),
 };
 
-/** The whine of an electric motor. `set` takes how loud (0..1) and how high. */
+/** The whine of an electric motor. `set` takes how loud (0..1), how high, and from which side (-1 left, 1 right). */
 export function motor() {
   if (!ctx) return { set: () => undefined, stop: () => undefined };
   const c = ctx;
   const g = c.createGain();
+  const side = c.createStereoPanner?.();
   g.gain.value = 0;
   const all = [1, 2.02].map((k) => {
     const o = c.createOscillator();
@@ -79,9 +90,11 @@ export function motor() {
     o.start();
     return { o, k };
   });
-  g.connect(out);
+  if (side) g.connect(side).connect(out);
+  else g.connect(out);
   return {
-    set(loud: number, pitch: number) {
+    set(loud: number, pitch: number, pan = 0) {
+      side?.pan.setTargetAtTime(pan, c.currentTime, 0.03);
       g.gain.setTargetAtTime(loud * 0.45, c.currentTime, 0.03);
       all.forEach(({ o, k }) => o.frequency.setTargetAtTime(pitch * k, c.currentTime, 0.03));
     },

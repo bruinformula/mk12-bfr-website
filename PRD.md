@@ -232,8 +232,9 @@ Proposed order:
 ### Hidden arcade
 
 - An easter egg with small games that nod to classics. It should look nothing like the site.
-- **Photo Finish** (built): photograph the car as it comes past. A nod to Pokémon Snap and Duck Hunt, with a laughing bear when you miss.
-- **Next:** a top-down driving game, a nod to the first GTA.
+- **Photo Finish** (built): photograph our car as it comes past. Rounds are random, never end and keep getting harder. You have 3 lives. A nod to Pokémon Snap and Duck Hunt, with a laughing bear when you miss.
+- **FORMULA** (built): a race against the clock that nods to the Sega Genesis, with "FORMULA" sung on the boot screen. Braking charges the battery, and the battery powers the boost. Speed is a bar with no number, so it never suggests a real top speed.
+- **Later:** a top-down driving game, a nod to the first GTA.
 - Our own names, art and sounds. No AI-generated art.
 
 ### History page (empty for now)
