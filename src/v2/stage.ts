@@ -3,10 +3,11 @@ import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { bodySections, buildCar, extractEdges, shadedGeometry, type CarPart, type PartGroup, type PartKind } from './car';
+import { bodySections, extractEdges, sharedShade, theCar, type CarPart, type PartGroup, type PartKind } from './car';
 import { clearLines, decal, settle, type Patch } from './logo';
 import { bendAt, TYRE_RADIUS, WHEELBASE } from './course';
 import { NightLayer } from './nightLayer';
+import { quiet } from './quiet';
 import { CourseLayer } from './courseLayer';
 import { PulseLayer } from './pulseLayer';
 import { WindLayer } from './windLayer';
@@ -275,6 +276,7 @@ export class CarStage implements Stage {
   private meshes: { group: PartGroup; kind: PartKind; step: number; solid: { value: number }; mesh: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> }[] = [];
   private offsets = Object.fromEntries(GROUPS.map((g) => [g, new THREE.Vector3()])) as Record<PartGroup, THREE.Vector3>;
   private dirty = true;
+  private built = false;
   private course: CourseLayer | null = null;
   private night: NightLayer | null = null;
   private wind: WindLayer | null = null;
@@ -299,25 +301,42 @@ export class CarStage implements Stage {
   private aim = new THREE.Vector3();
   private point = new THREE.Vector3();
 
-  constructor(private canvas: HTMLCanvasElement) {
+  /** `later`: the car is out of sight at first, so the page is shown before the car is made. */
+  constructor(private canvas: HTMLCanvasElement, later = false) {
     try {
       this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
       this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      // Asking after errors makes the page stop and wait for the graphics card.
+      this.renderer.debug.checkShaderErrors = import.meta.env.DEV;
       canvas.addEventListener('webglcontextrestored', () => {
         this.dirty = true;
         this.render(this.pose);
       });
-      this.build();
+      if (!later) this.build();
     } catch (error) {
-      console.warn('3D car unavailable, showing the page without it.', error);
-      this.renderer = null;
-      canvas.style.visibility = 'hidden';
+      this.giveUp(error);
     }
     this.resize();
+    if (later) requestAnimationFrame(() => setTimeout(() => {
+      if (!this.renderer) return;
+      try {
+        this.build();
+      } catch (error) {
+        return this.giveUp(error);
+      }
+      this.dirty = true;
+      this.render(this.pose);
+    }));
+  }
+
+  private giveUp(error: unknown) {
+    console.warn('3D car unavailable, showing the page without it.', error);
+    this.renderer = null;
+    this.canvas.style.visibility = 'hidden';
   }
 
   private build() {
-    const parts = buildCar();
+    const parts = theCar();
     const batches: Record<PartKind, Batch[]> = { body: [], wing: [], frame: [], arm: [], tyre: [], mech: [] };
     PART_KINDS.forEach((kind) => {
       const mat = new THREE.MeshStandardMaterial({
@@ -331,7 +350,7 @@ export class CarStage implements Stage {
       GROUPS.forEach((group) => {
         const own = parts.filter((p) => p.kind === kind && p.group === group);
         if (!own.length) return;
-        const mesh = new THREE.Mesh(mergeGeometries(own.map(shadedGeometry)), mat.clone());
+        const mesh = new THREE.Mesh(mergeGeometries(own.map(sharedShade)), mat.clone());
         // Always see-through-able, because switching later rebuilds the shader and drops frames. Drawn after everything
         // else, then its own lines (2), then the logos (3).
         if (stepOf(group) === BODYWORK) {
@@ -365,6 +384,7 @@ export class CarStage implements Stage {
 
     this.key.position.set(-1.5, 3, -4);
     this.scene.add(this.key, this.front);
+    this.built = true;
   }
 
   private addLayer(layer: LineLayer) {
@@ -536,7 +556,7 @@ export class CarStage implements Stage {
       const from = SLIDE[g];
       if (from && pose.build) this.offsets[g].addScaledVector(this.point.set(...from), pose.build.away);
     });
-    if (!this.renderer) return;
+    if (!this.renderer || !this.built) return;
 
     this.paint(pose);
     const shown = pose.opacity > 0.002;
@@ -569,44 +589,48 @@ export class CarStage implements Stage {
       if (shown && !(l.step === BODYWORK && build?.cover === 0)) l.update(this.camera.position, this.offsets, pose.draw, spins);
       else l.object.visible = false;
     });
-    if (pose.lap !== undefined && !this.course) {
-      this.course = new CourseLayer();
-      this.course.material.resolution.set(this.viewport.w, this.viewport.h);
-      this.scene.add(this.course.object);
-    }
+    this.addEffects(pose);
     this.course?.update(pose.lap, (pose.cones ?? 1) * pose.opacity, this.camera.position, pose.clear ?? 0, pose.patch);
-    if (pose.pass !== undefined) this.addNight();
     this.night?.update(pose.pass, pose.opacity, this.camera.position);
-    if (pose.wind && !this.wind) {
-      this.wind = new WindLayer(this.viewport.phone);
-      this.wind.material.resolution.set(this.viewport.w, this.viewport.h);
-      this.scene.add(this.wind.object);
-    }
     this.wind?.update(pose.wind, pose.opacity, this.canvas.height, this.renderer.getPixelRatio());
-    if (pose.pulse && !this.pulse) {
-      this.pulse = new PulseLayer();
-      this.pulse.material.resolution.set(this.viewport.w, this.viewport.h);
-      this.scene.add(this.pulse.object);
-    }
     this.pulse?.update(pose.pulse);
     this.renderer.render(this.scene, this.camera);
   }
 
-  private addNight() {
-    if (this.night) return;
-    this.night = new NightLayer();
-    this.night.material.resolution.set(this.viewport.w, this.viewport.h);
-    this.scene.add(this.night.object);
+  /** Makes whatever this pose needs besides the car, the first time it's needed. */
+  private addEffects(pose: CarPose) {
+    const add = <T extends { material: LineMaterial; object: THREE.Object3D }>(layer: T) => {
+      layer.material.resolution.set(this.viewport.w, this.viewport.h);
+      layer.object.visible = false;
+      this.scene.add(layer.object);
+      return layer;
+    };
+    if (pose.lap !== undefined) this.course ??= add(new CourseLayer());
+    if (pose.pass !== undefined) this.night ??= add(new NightLayer());
+    if (pose.wind) this.wind ??= add(new WindLayer(this.viewport.phone));
+    if (pose.pulse) this.pulse ??= add(new PulseLayer());
   }
 
-  /** Draws the night track once, too faint to see. The first draw is slow, and would otherwise land mid-flyby. */
-  warmFlyby() {
-    if (!this.renderer || this.night) return;
-    this.addNight();
-    this.night!.update(0, 0.005, this.camera.position);
-    this.renderer.render(this.scene, this.camera);
-    this.dirty = true;
-    this.render(this.pose);
+  /**
+   * Gets later scenes ready while the visitor is looking at this one, because the first draw of anything new is slow and
+   * would otherwise land mid-scroll. Each pose is drawn once and painted over before the browser can show it.
+   */
+  async warm(poses: () => CarPose[]) {
+    do await quiet(); while (this.renderer && !this.built);
+    for (const pose of this.renderer ? poses() : []) {
+      this.addEffects(pose);
+      await quiet();
+    }
+    if (!this.renderer) return;
+    await this.renderer.compileAsync(this.scene, this.camera);
+    for (const pose of poses()) {
+      await quiet();
+      const now = this.pose;
+      this.dirty = true;
+      this.render(pose);
+      this.dirty = true;
+      this.render(now);
+    }
   }
 
   private turnWheels(lap: number, steer: number) {

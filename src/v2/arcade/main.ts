@@ -4,6 +4,7 @@ import { Screen } from './look';
 import { Room, type Game } from './room';
 import { formulaPoster, mountFormula } from './formula/index';
 import { mountPet } from './pet/index';
+import { mountPocket, pocketPoster } from './pocket/index';
 import { mute, muted, sound, wake } from './sound';
 
 // The arcade's screens, buttons and keys.
@@ -12,6 +13,7 @@ const GAMES: Game[] = [
   { name: 'Photo Finish', color: '#2774ae', accent: '#ffd100', open: true },
   { name: 'Pit Pet', color: '#2774ae', accent: '#ffd100', open: true, capsule: true },
   { name: 'Formula', color: '#a3231d', accent: '#ff8a2b', open: true, titled: true },
+  { name: 'Pocket Formula', color: '#2f7a4c', accent: '#b9e07c', open: true, titled: true },
 ];
 const still = reducedMotion();
 const main = document.querySelector('main')!;
@@ -32,7 +34,7 @@ const canvas = $<HTMLCanvasElement>('canvas');
 const [finder, flash, status, film, menu, card, boot] = ['.finder', '.flash', '.status', '.film', '.menu', '.card', '.boot'].map((s) => $(s));
 
 const screen = new Screen(canvas);
-let mode: 'room' | 'entering' | 'photo' | 'formula' | 'pet' = 'room';
+let mode: 'room' | 'entering' | 'photo' | 'formula' | 'pet' | 'pocket' = 'room';
 
 /* ---------- Photo Finish ---------- */
 const points = (n: number) => n.toLocaleString('en-US');
@@ -84,6 +86,7 @@ let keep: Shot | null = null;
 let hush = 0;
 GAMES[0].poster = game.poster();
 GAMES[2].poster = formulaPoster();
+GAMES[3].poster = pocketPoster();
 const room = new Room(screen, GAMES);
 
 /** The best shot, as a print with a white border. */
@@ -128,6 +131,15 @@ function race() {
   formula = mountFormula(document.body, toRoom);
 }
 
+/* ---------- Pocket Formula ---------- */
+let pocket: ReturnType<typeof mountPocket> | null = null;
+/** The arcade waits underneath, as it does for FORMULA. The game saves itself as you go. */
+function adventure() {
+  mode = 'pocket';
+  main.inert = true;
+  pocket = mountPocket(document.body, toRoom);
+}
+
 /* ---------- Pit Pet ---------- */
 let pet: ReturnType<typeof mountPet> | null = null;
 /** The toy is held up in front of the arcade, which stays behind it as a blurred picture. */
@@ -155,6 +167,8 @@ function toRoom() {
   game.stop();
   formula?.stop();
   formula = null;
+  pocket?.stop();
+  pocket = null;
   pet?.stop();
   pet = null;
   main.inert = false;
@@ -247,7 +261,7 @@ let last = performance.now();
 function tick(now: number) {
   const dt = Math.min(0.05, (now - last) / 1000);
   last = now;
-  if (mode === 'formula') return void requestAnimationFrame(tick);
+  if (mode === 'formula' || mode === 'pocket') return void requestAnimationFrame(tick);
   if (pet) {
     pet.update(dt);
     screen.draw(pet.scene, pet.camera);
@@ -263,7 +277,7 @@ function tick(now: number) {
   } else {
     room.update(dt, still);
     screen.draw(room.scene, room.camera);
-    if (mode === 'entering' && room.inside) [play, hatch, race][room.chosen]();
+    if (mode === 'entering' && room.inside) [play, hatch, race, adventure][room.chosen]();
   }
   requestAnimationFrame(tick);
 }

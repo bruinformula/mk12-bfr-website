@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildCar, shadedGeometry, type CarPart, type PartKind } from '../car';
+import { sharedShade, theCar, type CarPart, type PartKind } from '../car';
 import { reducedMotion } from '../contract';
+import { inPieces, quiet } from '../quiet';
 
 /**
  * The 3D car, drawn live in white text characters.
@@ -58,8 +59,11 @@ const isWheel = (p: CarPart) => p.group.startsWith('wheel');
 
 function mesh(parts: CarPart[], all: CarPart[], material: THREE.Material): THREE.Mesh {
   const geometries = parts.map((p) => {
-    const g = shadedGeometry(p);
-    const n = g.getAttribute('position').count;
+    const shape = sharedShade(p);
+    const g = new THREE.BufferGeometry();
+    const n = shape.getAttribute('position').count;
+    g.setAttribute('position', shape.getAttribute('position'));
+    g.setAttribute('normal', shape.getAttribute('normal'));
     // Spread the ids out so neighbouring parts never share one.
     const id = (((all.indexOf(p) * 37) % 254) + 1) / 255;
     g.setAttribute('tone', new THREE.BufferAttribute(new Float32Array(n).fill(TONE[p.kind]), 1));
@@ -70,7 +74,7 @@ function mesh(parts: CarPart[], all: CarPart[], material: THREE.Material): THREE
 }
 
 /** Ink coverage of each character in a 2x3 grid, scaled so the heaviest is 1. */
-function measureGlyphs(font: string, charW: number, lineH: number): Float32Array {
+async function measureGlyphs(font: string, charW: number, lineH: number): Promise<Float32Array> {
   const scale = 40 / lineH;
   const w = Math.round(charW * scale);
   const h = 40;
@@ -82,7 +86,7 @@ function measureGlyphs(font: string, charW: number, lineH: number): Float32Array
   ctx.textBaseline = 'middle';
   ctx.font = `700 ${h}px ${font}`;
   const out = new Float32Array(GLYPHS.length * 6);
-  [...GLYPHS].forEach((ch, g) => {
+  await inPieces([...GLYPHS].entries(), ([g, ch]) => {
     ctx.clearRect(0, 0, w, h);
     ctx.fillText(ch, 0, h / 2);
     const px = ctx.getImageData(0, 0, w, h).data;
@@ -97,7 +101,9 @@ function measureGlyphs(font: string, charW: number, lineH: number): Float32Array
   return out.map((v) => v / max);
 }
 
-export function mountAsciiCar(box: HTMLElement) {
+/** It takes a while to make and starts out of sight, so it's made in pieces that never hold up a scroll. */
+export async function mountAsciiCar(box: HTMLElement) {
+  await quiet();
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'low-power' });
@@ -105,11 +111,16 @@ export function mountAsciiCar(box: HTMLElement) {
     box.hidden = true;
     return;
   }
+  // Asking after errors makes the page stop and wait for the graphics card.
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   const pre = document.createElement('pre');
   box.append(pre);
 
   const material = new THREE.ShaderMaterial({ vertexShader, fragmentShader, side: THREE.DoubleSide, uniforms: { near: { value: 0 } } });
-  const parts = buildCar();
+  await quiet();
+  const parts = theCar();
+  await inPieces(parts, sharedShade);
+  await quiet();
   const scene = new THREE.Scene();
   scene.add(mesh(parts.filter((p) => !isWheel(p)), parts, material));
   const wheels = ['wheelFL', 'wheelFR', 'wheelRL', 'wheelRR'].map((group) => {
@@ -131,9 +142,12 @@ export function mountAsciiCar(box: HTMLElement) {
   let pixels: Uint8Array = new Uint8Array(4);
   let light: Float32Array = new Float32Array(1);
   let glyphs: Float32Array = new Float32Array(0);
+  let glyphSize = '';
+  let turn = 0;
   const known = new Map<number, string>();
   let time = 0;
   let timer = 0;
+  let ready = false;
 
   /** The character closest in shape to six brightness values (0..15 each, packed into one number). */
   const match = (key: number) => {
@@ -154,7 +168,7 @@ export function mountAsciiCar(box: HTMLElement) {
   };
 
   const draw = () => {
-    if (!cols) return;
+    if (!cols || !ready) return;
     const az = ((START + (time / TURN_SECONDS) * 360) * Math.PI) / 180;
     const el = (TILT * Math.PI) / 180;
     const tan = Math.tan((FOV * Math.PI) / 360);
@@ -210,7 +224,9 @@ export function mountAsciiCar(box: HTMLElement) {
     pre.textContent = text;
   };
 
-  const fit = () => {
+  const fit = async () => {
+    const mine = ++turn;
+    if (!ready) await quiet();
     const w = box.clientWidth;
     const h = box.clientHeight;
     if (!w || !h) return;
@@ -219,10 +235,15 @@ export function mountAsciiCar(box: HTMLElement) {
     probe.font = `700 100px ${style.fontFamily}`;
     const advance = probe.measureText('0').width / 100;
     const size = parseFloat(style.fontSize);
+    const wanted = `${advance} ${size}`;
+    const next = wanted === glyphSize ? glyphs : await measureGlyphs(style.fontFamily, advance * size, size);
+    // Another resize has come along since.
+    if (mine !== turn) return;
+    if (next !== glyphs) known.clear();
+    glyphs = next;
+    glyphSize = wanted;
     cols = Math.floor(w / (advance * size));
     rows = Math.floor(h / size);
-    glyphs = measureGlyphs(style.fontFamily, advance * size, size);
-    known.clear();
     target.setSize(cols * 2, rows * 3);
     pixels = new Uint8Array(cols * rows * 24);
     light = new Float32Array(cols * rows * 6);
@@ -230,6 +251,13 @@ export function mountAsciiCar(box: HTMLElement) {
     camera.updateProjectionMatrix();
     draw();
   };
+
+  // Made ready in the background, so the page never stops for it. Set up for the small picture, as `draw` is.
+  renderer.setRenderTarget(target);
+  void renderer.compileAsync(scene, camera).then(() => {
+    ready = true;
+    draw();
+  });
 
   new IntersectionObserver(([entry]) => {
     window.clearInterval(timer);
@@ -241,5 +269,5 @@ export function mountAsciiCar(box: HTMLElement) {
       draw();
     }, 1000 / FPS);
   }).observe(box);
-  new ResizeObserver(fit).observe(box);
+  new ResizeObserver(() => void fit()).observe(box);
 }

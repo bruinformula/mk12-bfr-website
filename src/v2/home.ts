@@ -19,7 +19,8 @@ const only = new URLSearchParams(location.search).get('only')?.split(',');
 const sections: Section[] = [hero, handoff, design, build, students, race, people, release].filter((s) => !only || only.includes(s.id));
 
 const canvas = document.querySelector<HTMLCanvasElement>('#car')!;
-const stage = new CarStage(canvas);
+// The opening covers the car, so the page doesn't wait for it.
+const stage = new CarStage(canvas, true);
 const main = document.querySelector('main')!;
 const header = document.querySelector('header')!;
 mountHeader(header);
@@ -156,3 +157,4 @@ document.fonts.ready.then(() => {
   measure();
   request();
 });
+void stage.warm(() => nodes.filter((n) => !n.section.opaque).map((n) => n.section.pose && !reducedMotion() ? n.section.pose(0.5, stage.viewport) : n.keys[0]));

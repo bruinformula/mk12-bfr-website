@@ -24,6 +24,8 @@ export class Room {
   private env: THREE.Texture;
   private clock = 0;
   private closer = 0;
+  /** How far along the row the camera stands. */
+  private along = 0;
   private entering = false;
   chosen = 0;
 
@@ -282,9 +284,14 @@ export class Room {
     if (capsule && this.closer >= 1) this.turnKnob(still ? 2 : dt);
     const k = this.closer ** 2 * (3 - 2 * this.closer);
     const x = this.cabinets[this.chosen].position.x;
+    // The camera moves along just far enough for the chosen one to fit, and at least a little, so choosing feels alive.
+    const end = Math.max(...this.cabinets.map((c) => Math.abs(c.position.x)));
+    const half = Math.tan((this.camera.fov * Math.PI) / 360) * this.camera.aspect * 4.5;
+    const goal = x * Math.min(1, Math.max(0.14, (end + 0.8 - half) / end));
+    this.along += (goal - this.along) * (still ? 1 : Math.min(1, dt * 7));
     const sway = still ? 0 : Math.sin(this.clock * 0.4) * 0.22;
-    this.camera.position.set((sway + x * 0.14) * (1 - k) + x * k, 1.55 * (1 - k) + (capsule ? 1.02 : 1.5) * k, 4.3 * (1 - k) + (capsule ? 0.95 : 0.28) * k);
-    this.camera.lookAt(x * 0.14 * (1 - k) + x * k, 1.3 * (1 - k) + (capsule ? 0.9 : 1.42) * k, -0.5);
+    this.camera.position.set((sway + this.along) * (1 - k) + x * k, 1.55 * (1 - k) + (capsule ? 1.02 : 1.5) * k, 4.3 * (1 - k) + (capsule ? 0.95 : 0.28) * k);
+    this.camera.lookAt(this.along * (1 - k) + x * k, 1.3 * (1 - k) + (capsule ? 0.9 : 1.42) * k, -0.5);
     this.lamps.forEach((l, i) => { l.intensity += ((i === this.chosen ? 5 : 1) - l.intensity) * Math.min(1, dt * 7); });
     this.screens.forEach(({ index, m }) => m.color.setScalar((index === this.chosen ? 1.15 : 0.7) * (still ? 1 : 1 + Math.sin(this.clock * 47) * 0.012)));
     this.screen.glow = 0.75;

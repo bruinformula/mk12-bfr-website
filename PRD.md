@@ -234,6 +234,7 @@ Proposed order:
 - An easter egg with small games that nod to classics. It should look nothing like the site.
 - **Photo Finish** (built): photograph our car as it comes past. Rounds are random, never end and keep getting harder. You have 3 lives. A nod to Pokémon Snap and Duck Hunt, with a laughing bear when you miss.
 - **FORMULA** (built): a race against the clock that nods to the Sega Genesis, with "FORMULA" sung on the boot screen. Braking charges the battery, and the battery powers the boost. Speed is a bar with no number, so it never suggests a real top speed.
+- **Pocket Formula** (the opening is built): a Game Boy style adventure. You wake up late, so the only car left is Mk 11, which follows you around. It ends at Route 1 with "To be continued". Still to come: music, Route 1 and Tech Inspection, the first gym.
 - **Later:** a top-down driving game, a nod to the first GTA.
 - Our own names, art and sounds. No AI-generated art.
 

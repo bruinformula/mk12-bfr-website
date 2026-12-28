@@ -224,7 +224,7 @@ Patterns we decided against: cards (a line and space already group things, and b
 - **The flyby slows as it arrives.** At a steady speed, one turn of the wheel moved the car half a screen near the end, which looked like stutter.
 - **Once something lands, it belongs to the page.** `pinTo()` in `photo.ts` hands the canvas to the browser to scroll. Moving it from scroll events leaves it a frame behind the words.
 - The words beside the photo appear only once it's in place, so they never run into it.
-- `stage.warmFlyby()` draws the night track once, early and unseen, because the first draw is slow.
+- `stage.warm()` draws the night track once, early and unseen, because the first draw is slow.
 - **The photo** is the same canvas, cropped and shrunk into `.photo__slot`. `stage.snapshot()` draws the saved picture again at 2400 × 1350, always wide, even on a phone. The team name and illustration note are printed on it. Never offer a clean copy.
 - **Contact.** The yellow action opens an email with the company name and panels filled in. Emails can't carry the picture, so the text says to attach it. "Share picture" shows only on touch devices that can share files.
 - Without 3D, the page leaves out the logo step, flyby and photo, and keeps the contact details.
@@ -254,6 +254,8 @@ Patterns we decided against: cards (a line and space already group things, and b
   - `photo.ts` plays the rounds. Scoring is in `rate`.
   - `formula/` is FORMULA, a 16-bit racer drawn on a 320 by 224 canvas without three.js. It has its own screens, keys and buttons, so the arcade waits underneath (`inert`) while it runs. `formula/index.ts` lists what each file does. Its styles all start with `.formula`.
   - `pet/` is Pit Pet, a tiny race car to look after, on a blue plastic toy from the capsule machine between the cabinets. `pet/index.ts` lists what each file does. Its screen is 48 by 32 pixels that are only on or off, and never glows. One life takes about three minutes: crate, baby, teenager, full car, competition day, then an ending. `Life` in `pet/life.ts` holds every rule. Answer it quickly for the champion, make mistakes for the cone menace, give an older car tires it didn't ask for to get the diva, and let every heart run out before competition day for the one that slept in. The browser remembers which endings were found (`arcade-pet`).
+  - `pocket/` is Pocket Formula, drawn 160 by 144 with four shades at a time, without three.js. Like FORMULA, it has its own keys and buttons and the arcade waits underneath. `pocket/index.ts` lists what each file does, and every scene and line of text is in `pocket/story.ts`. It saves itself in the browser (`arcade-pocket`). Only the opening is built.
+- `quiet.ts`: waits for a moment when the browser is idle. Anything slow that the visitor isn't waiting for goes through it, such as the footer's text car, the alumni names and `stage.warm()`, so it never lands mid-scroll. `theCar()` and `sharedShade()` in `car.ts` make the car once per page. Use them for anything that only looks at it.
 - `soon.ts`: the empty History page, which links to the current live site until it is built.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 

@@ -1,5 +1,6 @@
 import './footer.css';
 import { motionOff, reducedMotion } from '../contract';
+import { quiet } from '../quiet';
 
 const PAGE = [
   ['Design', '#design'],
@@ -66,9 +67,15 @@ export function mountFooter(el: HTMLElement, home = '', current = '') {
   // The text car needs all of three.js, more than the rest of a plain page put together. So it's fetched only as the
   // footer gets close.
   const car = el.querySelector<HTMLElement>('.ascii')!;
-  new IntersectionObserver(([entry], watch) => {
-    if (!entry.isIntersecting) return;
+  const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) make(); }, { rootMargin: '50%' });
+  let begun = false;
+  const make = () => {
     watch.disconnect();
+    if (begun) return;
+    begun = true;
     import('./asciiCar').then((m) => m.mountAsciiCar(car)).catch(() => { car.hidden = true; });
-  }, { rootMargin: '50%' }).observe(car);
+  };
+  watch.observe(car);
+  // A page with the 3D car has fetched all that already, so there it's made early, well before anyone scrolls this far.
+  if (document.querySelector('#car')) window.addEventListener('load', () => setTimeout(() => void quiet(5000).then(make), 1500), { once: true });
 }
