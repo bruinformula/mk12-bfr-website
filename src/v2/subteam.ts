@@ -2,7 +2,7 @@ import './base.css';
 import './subteam.css';
 import { BASE_POSE, reducedMotion, type CarPose, type Zone } from './contract';
 import { PAGES, TOGETHER, type Photo } from './data-subteams';
-import { PARTS, TEAMS, pageOf } from './data-teams';
+import { PARTS, TEAMS, esc, pageOf } from './data-teams';
 import { followEdges } from './edges';
 import { mountFooter } from './sections/footer';
 import { mountHeader } from './sections/header';
@@ -36,7 +36,7 @@ function show(at: number) {
     <section class="top" aria-labelledby="name">
       ${photo(page.photo)}
       <h1 class="huge" id="name">${team.name}</h1>
-      <p>${team.blurb}</p>
+      <p>${esc(team.blurb)}</p>
     </section>
     ${page.parts.length ? `
     <section class="parts" aria-labelledby="parts-title">
@@ -56,7 +56,7 @@ function show(at: number) {
     <section class="people" aria-labelledby="people-title">
       <h2 class="huge" id="people-title">Who runs it.</h2>
       <ul>${leads.map((l) => `<li>${photo(l.photo)}<p>${l.name}</p><p class="label">${l.role}</p></li>`).join('')}</ul>
-      <p class="people__how">${page.organized ?? `To come from the lead: how the ${kind} splits up its work.`}</p>
+      <p class="people__how">${esc(team.organized || '') || `To come from the lead: how the ${kind} splits up its work.`}</p>
     </section>
     ${friends.length ? `
     <section class="friends on-paper" aria-labelledby="friends-title">

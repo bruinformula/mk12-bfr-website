@@ -1,6 +1,6 @@
 import './base.css';
 import './subteams.css';
-import { TEAMS, pageOf, type Team } from './data-teams';
+import { TEAMS, esc, pageOf, type Team } from './data-teams';
 import { slider } from './marker';
 import { followEdges } from './edges';
 import { mountFooter } from './sections/footer';
@@ -12,7 +12,7 @@ mountHeader(document.querySelector('header')!, '/', 'subteams.html');
 
 const subteams = TEAMS.filter((t) => !t.committee);
 const committees = TEAMS.filter((t) => t.committee);
-const row = (t: Team) => `<li><a href="${pageOf(t)}"><b>${t.name}</b><span>${t.blurb}</span><span class="label">${t.makes}</span></a></li>`;
+const row = (t: Team) => `<li><a href="${pageOf(t)}"><b>${t.name}</b><span>${esc(t.blurb)}</span><span class="label">${esc(t.makes)}</span></a></li>`;
 
 const main = document.querySelector('main')!;
 main.innerHTML = `
