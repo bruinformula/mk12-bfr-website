@@ -2,7 +2,7 @@ import './base.css';
 import './admin.css';
 import { supabase } from './supabase';
 import { TEAMS } from './data-teams';
-import { peoplePage } from './admin-people';
+import { canEditAll, peoplePage } from './admin-people';
 
 interface Person { name: string; role: string; subteam: string | null }
 
@@ -55,7 +55,7 @@ async function showPerson(email: string) {
         message(`${email} doesn't have access yet. Ask a director to add you.`, signOut());
     } else {
         showEditor(data);
-        if (data.role === 'director') addTabs(email);
+        if (canEditAll(data.role)) addTabs(email);
     }
 }
 
@@ -85,7 +85,7 @@ function addTabs(email: string) {
 function showEditor(person: Person) {
     // This only decides what to show. The database decides what can be saved.
     const teams = TEAMS.filter(
-        (t) => person.role === 'director' || t.id === person.subteam,
+        (t) => canEditAll(person.role) || t.id === person.subteam,
     );
 
     main.innerHTML = `

@@ -3,9 +3,14 @@ import { TEAMS } from "./data-teams";
 
 const ROLES: Record<string, string> = {
     director: 'Director',
+    committee_head: 'Committee head',
     lead: 'Lead',
     re: 'RE',
 };
+
+/** Directors and committee heads can edit every page. */
+export const canEditAll = (role: string) =>
+    role === 'director' || role === 'committee_head';
 
 /** Who can edit. Only directors get it */
 export function peoplePage(me: string) {
@@ -48,7 +53,7 @@ export function peoplePage(me: string) {
     subteam.append(...TEAMS.map((t) => new Option(t.name, t.id)));
     //Directors can edit every subteam, so they don't have one.
     const matchRole = () => {
-        subteam.closest('label')!.hidden = role.value === 'director';
+        subteam.closest('label')!.hidden = canEditAll(role.value);
     };
     role.addEventListener('change', matchRole);
     matchRole();
@@ -114,7 +119,7 @@ export function peoplePage(me: string) {
             name: called,
             email: email.value.trim().toLowerCase(),
             role: role.value,
-            subteam: role.value === 'director' ? null : subteam.value,
+            subteam: canEditAll(role.value) ? null : subteam.value,
         });
         add.disabled = false;
         if (error) {
