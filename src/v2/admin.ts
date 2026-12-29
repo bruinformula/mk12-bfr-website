@@ -2,6 +2,7 @@ import './base.css';
 import './admin.css';
 import { supabase } from './supabase';
 import { TEAMS } from './data-teams';
+import { peoplePage } from './admin-people';
 
 interface Person { name: string; role: string; subteam: string | null }
 
@@ -43,15 +44,42 @@ const signOut = () => button('Sign out', () => {
     }
 });
 
-async function showPerson() {
+async function showPerson(email: string) {
     const { data, error } = await supabase
         .from('people')
         .select('name, role, subteam')
+        .eq('email', email)
         .maybeSingle();
     if (error) message(`Something went wrong: ${error.message}`, signOut());
     else if (!data) {
-        message('You don’t have access yet. Ask a director to add you.', signOut());
-    } else showEditor(data);
+        message(`${email} doesn't have access yet. Ask a director to add you.`, signOut());
+    } else {
+        showEditor(data);
+        if (data.role === 'director') addTabs(email);
+    }
+}
+
+/** Directors switch between the subteam text and the list of people. */
+function addTabs(email: string) {
+    const editor = main.querySelector('form')!;
+    const people = peoplePage(email);
+    const tabs = document.createElement('div');
+    tabs.className = 'tabs';
+    const pages = [editor, people];
+    const buttons = ['Subteams', 'People'].map(
+        (label, i) => button(label, () => open(i)),
+    );
+    // Hiding a page keeps whatever is typed in it.
+    function open(chosen: number) {
+        pages.forEach((page, i) => { page.hidden = i !== chosen; });
+        buttons.forEach((b, i) => {
+        b.setAttribute('aria-pressed', String(i === chosen));
+        });
+    }
+    tabs.append(...buttons);
+    main.prepend(tabs);
+    main.append(people);
+    open(0);
 }
 
 function showEditor(person: Person) {
@@ -167,7 +195,7 @@ supabase.auth.onAuthStateChange((_event, session) => {
     shownFor = email;
     unsaved = false;
     // Supabase can freeze if called again inside this callback, so wait.
-    if (session) setTimeout(showPerson, 0);
+    if (session) setTimeout(() => showPerson(email.toLowerCase()), 0);
     else {
         message(
         'Edit the Bruin Formula Racing website.',
