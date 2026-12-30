@@ -22,11 +22,16 @@ npm run preview
 
 ## Put it live
 
+The site is on Cloudflare Workers. Open a pull request into `main`; merging it puts the site live. Nobody can push to `main` directly, and the `build` check has to pass first.
+
+To put it live by hand, if the automatic deploy is down:
+
 ```bash
-npx vercel --prod
+npx wrangler login
+npm run deploy
 ```
 
-This uploads the folder on your computer as it is, whichever branch you're on. Pushing to GitHub doesn't change the live site.
+This uploads the folder on your computer as it is, whichever branch you're on, so switch to `main` first.
 
 ## Branches
 
