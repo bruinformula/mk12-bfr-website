@@ -446,3 +446,9 @@ window.addEventListener('hashchange', () => pick(location.hash.slice(1)));
 // It turns into place as the page opens, which says it can be turned.
 if (!still) held = { ...held, az: held.az + 70, el: 6 };
 pick(location.hash.slice(1), 1600);
+// So the switches answer at once.
+void stage.warm(() => [
+  { ...held, pulse: { time: 0, power: 1, signal: 1 } },
+  { ...held, lap: 0, cones: 1 },
+  { ...held, wind: { time: 0, reach: 1, shown: 1 } },
+]);

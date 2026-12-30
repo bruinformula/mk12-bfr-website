@@ -21,13 +21,12 @@ let video: HTMLVideoElement;
 let toggle: HTMLButtonElement;
 let ready = false;
 let paused = false;
-let cut = false;
 /** Out of sight, including after a jump further down the page. */
 let away = false;
 
 /** Moves whichever is showing, the footage or the photo, unless the visitor paused it or scrolled past. */
 function run() {
-  const go = !paused && !cut && !away;
+  const go = !paused && !away;
   if (ready) {
     // A phone saving power can refuse to play by itself. The button then offers to.
     if (go) video.play().catch((e: DOMException) => {
@@ -72,7 +71,7 @@ function fetchVideo() {
 
 export const hero: Section = {
   id: 'hero',
-  length: 1.7,
+  length: 1,
   opaque: true,
   poses: () => [{ at: 0, opacity: 0 }],
   mount(pin) {
@@ -99,15 +98,9 @@ export const hero: Section = {
     new IntersectionObserver(([entry]) => {
       away = !entry.isIntersecting;
       run();
-    }).observe(root);
+      // One pixel in, because resting exactly past the edge still counts as in sight.
+    }, { rootMargin: '-1px' }).observe(root);
     if (document.readyState === 'complete') fetchVideo();
     else window.addEventListener('load', fetchVideo, { once: true });
-  },
-  update(progress) {
-    const next = progress >= 1;
-    if (next === cut) return;
-    cut = next;
-    root.classList.toggle('is-cut', cut);
-    run();
   },
 };

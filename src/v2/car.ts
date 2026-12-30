@@ -515,6 +515,19 @@ export function buildCar(): CarPart[] {
   return parts;
 }
 
+let made: CarPart[] | undefined;
+/** The same car every time, for anything that only looks at it. */
+export const theCar = () => (made ??= buildCar());
+
+/** Only the shape of a part. three.js would work out every tube again to copy it, so the pieces are taken over directly. */
+function bare({ geometry }: CarPart): THREE.BufferGeometry {
+  const g = new THREE.BufferGeometry();
+  const position = geometry.getAttribute('position');
+  g.setIndex(geometry.index);
+  g.setAttribute('position', geometry.index ? position : position.clone());
+  return g;
+}
+
 /* ---------- Line extraction ---------- */
 interface Edge {
   a: THREE.Vector3;
@@ -530,12 +543,10 @@ export interface LineSource {
 }
 
 export function extractEdges(part: CarPart): LineSource {
-  const g = part.geometry.clone();
-  Object.keys(g.attributes).forEach((k) => k !== 'position' && g.deleteAttribute(k));
-  const m = mergeVertices(g, 1e-4);
+  const m = mergeVertices(bare(part), 1e-4);
   const pos = m.getAttribute('position');
   const index = m.getIndex()!;
-  const map = new Map<string, Edge>();
+  const map = new Map<number, Edge>();
   const P = (i: number) => new THREE.Vector3().fromBufferAttribute(pos, i);
   for (let i = 0; i < index.count; i += 3) {
     const t = [index.getX(i), index.getX(i + 1), index.getX(i + 2)];
@@ -547,7 +558,7 @@ export function extractEdges(part: CarPart): LineSource {
     for (let e = 0; e < 3; e++) {
       const i1 = t[e];
       const i2 = t[(e + 1) % 3];
-      const key = i1 < i2 ? `${i1}_${i2}` : `${i2}_${i1}`;
+      const key = i1 < i2 ? i1 * pos.count + i2 : i2 * pos.count + i1;
       const hit = map.get(key);
       if (hit) hit.n2 = n;
       else map.set(key, { a: P(i1), b: P(i2), n1: n, p1: A });
@@ -573,7 +584,13 @@ export function visibleLines(src: LineSource, eye: THREE.Vector3, creaseDeg = 32
 }
 
 export function shadedGeometry(part: CarPart): THREE.BufferGeometry {
-  const g = part.geometry.clone();
-  Object.keys(g.attributes).forEach((k) => k !== 'position' && g.deleteAttribute(k));
-  return toCreasedNormals(g, 0.6);
+  return toCreasedNormals(bare(part), 0.6);
+}
+
+const shades = new WeakMap<CarPart, THREE.BufferGeometry>();
+/** The same, worked out once per part. Only for looking at, never for changing. */
+export function sharedShade(part: CarPart): THREE.BufferGeometry {
+  let g = shades.get(part);
+  if (!g) shades.set(part, (g = shadedGeometry(part)));
+  return g;
 }

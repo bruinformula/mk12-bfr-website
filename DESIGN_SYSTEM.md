@@ -56,7 +56,7 @@ Show progress only when there is a real sequence to count, and always with a way
 - An animated drawing of a track edge came before the photo. It was replaced: without a car it looked empty.
 - The addresses are in `VIDEO`, so the files can move to another host.
 - Preview the photo with `/?novideo`.
-- The loop is 12 seconds cut from the 37-second video on bruinformula.com: the track, then the car on the quad driving off its logo. It skips a burned-in caption and shots too bright for white text. It has no sound, and its end runs straight into its start.
+- The loop is the whole 37-second video on bruinformula.com, every shot in its original order. It starts 12 seconds in, on the photo's frame, and wraps around, so the end runs straight into the start. It has no sound. About 33 to 35 seconds into our loop, there is a burned-in caption ("They embody the spirit and values we live by.").
 - Never crop or zoom the footage itself. Every shot keeps its original framing, and both files match. The page only trims what doesn't fit the shape of the screen.
 - One button pauses whichever is showing.
 - The footage is darkened by 55%, so white text keeps 4.5:1 over pure white. The header doesn't blend here (`on-footage`), because blending turns gray over mid-tones.
@@ -64,7 +64,7 @@ Show progress only when there is a real sequence to count, and always with a way
 ## Motion
 
 1. **Scroll drives the car. Time drives the footage.** The footer car is on its own clock, away from the story.
-2. **Cut or glide.** Footage cuts. The car glides. Nothing bounces.
+2. **Cut or glide.** Shots in the footage cut. The car glides. Nothing bounces. The opening lifts off the car like a curtain, at the speed of the scroll, so the car and its words arrive together. It used to cut to black: the car popped in frozen, and its words came most of a screen later.
 3. Text holds still while it is being read. It does not fade up section by section.
 4. Drawing lines appear in the order an engineer would draw them: centerlines, extension lines, dimensions.
 5. **A line marks it, and the line rises into a solid block when you point at it.** This is the one rule for everything clickable. In fast (about 0.2s), nothing bounces. Pressing sinks the block at once (`press.ts`, `.is-pressed`). A new page wipes up over the old one. The classes are in `base.css`:
@@ -85,8 +85,8 @@ Show progress only when there is a real sequence to count, and always with a way
 
 | Section | Ground | Length in screens | What happens |
 |---|---|---|---|
-| `hero` | Video | 1.7 | Track footage, then a cut to black |
-| `handoff` | Black | 2 | The car appears whole |
+| `hero` | Video | 1 | Track footage. It lifts away with the scroll |
+| `handoff` | Black | 3 | The car, whole and already turning, with its headline. The first screen of it is spent under the footage |
 | `design` | White | 3.6 | Side view, then plan view, with dimensions |
 | `build` | White | 4 | The car comes apart, with subteam callouts |
 | `students` | Covers the car | 5.5 | Team photos drift past "Built by students.", ending on the whole team |
@@ -224,7 +224,7 @@ Patterns we decided against: cards (a line and space already group things, and b
 - **The flyby slows as it arrives.** At a steady speed, one turn of the wheel moved the car half a screen near the end, which looked like stutter.
 - **Once something lands, it belongs to the page.** `pinTo()` in `photo.ts` hands the canvas to the browser to scroll. Moving it from scroll events leaves it a frame behind the words.
 - The words beside the photo appear only once it's in place, so they never run into it.
-- `stage.warmFlyby()` draws the night track once, early and unseen, because the first draw is slow.
+- `stage.warm()` draws the night track once, early and unseen, because the first draw is slow.
 - **The photo** is the same canvas, cropped and shrunk into `.photo__slot`. `stage.snapshot()` draws the saved picture again at 2400 × 1350, always wide, even on a phone. The team name and illustration note are printed on it. Never offer a clean copy.
 - **Contact.** The yellow action opens an email with the company name and panels filled in. Emails can't carry the picture, so the text says to attach it. "Share picture" shows only on touch devices that can share files.
 - Without 3D, the page leaves out the logo step, flyby and photo, and keeps the contact details.
@@ -245,12 +245,17 @@ Patterns we decided against: cards (a line and space already group things, and b
 - `sections/airflow.ts`: the wind tunnel text. It traces the car's outline from the model, so it follows a new car automatically. Drawing stops once the letters settle. It's a look, not a simulation, so never present it as aero data.
 - `sections/header.ts`: the nav, on every page. What we are on the left, what you can do on the right, with Sponsor us as the one solid block. A line rests under the current page, slides to the link you point at and rises into a block. It leaves when you scroll on. When you scroll back it returns on solid black (`is-solid`), so it never lies across a headline. The logo lands exactly where it rests at the top of the page, so `is-solid` must never change the top padding. The page settling onto a screen, or an iPhone bouncing past its end, doesn't bring it back. At 900px and under, the links open as a full screen from a Menu button.
 - `shop.ts`, `smoke.ts`: the Shop placeholder. `smoke.ts` works out the air on a coarse grid and draws the threads on a plain 2D canvas, without three.js. The logo is a solid shape in that air, so the smoke parts around it. It's a look, not a measurement, so never present it as aero data.
-  - The bouncing logo is the one exception to "nothing bounces", and it turns yellow, blue and white in turn. Both are the DVD screensaver joke, so don't reuse them elsewhere.
+  - The bouncing logo is the one exception to "nothing bounces", and it switches between white and blue. Both are the DVD screensaver joke, so don't reuse them elsewhere.
   - With reduced motion the picture holds still until Play. The logo can still be moved by hand.
-- `arcade.html`, `arcade.ts`, `arcade.css`, `arcade/`: the hidden arcade. It has its own PS1 look on purpose, and shares no styles with the site.
+- `arcade.html`, `arcade.ts`, `arcade.css`, `arcade/`: the hidden arcade. It looks like a PS2 game on purpose, and shares no styles with the site.
   - `secret.ts` is the way in: type "bfr" or the Konami code on any page, or tap the logo five times on the Shop page. Nothing links to it.
-  - `psx.ts` makes the look (few pixels, corners that jump, few colors). `models.ts` builds everything from blocks in code. `sound.ts` makes every sound from tones and noise. No outside art.
-  - `photo.ts` is Photo Finish. The passes, their speeds and the scoring are at the top and in `rate`.
+  - `look.ts` makes the look: 448 lines on the short side, soft glow, shiny paint. `racer.ts` paints the site's own car model. `place.ts` builds the track and the bear, and `room.ts` the arcade. `sound.ts` makes every sound from tones and noise. No outside art, except our own photo on the arcade's wall.
+  - `rounds.ts` makes up every round: route, trick, speed, other cars, fog, time of day, film and the score to reach. `heat` sets how fast it gets hard. Other cars that would touch ours or the wall are left out.
+  - `photo.ts` plays the rounds. Scoring is in `rate`.
+  - `formula/` is FORMULA, a 16-bit racer drawn on a 320 by 224 canvas without three.js. It has its own screens, keys and buttons, so the arcade waits underneath (`inert`) while it runs. `formula/index.ts` lists what each file does. Its styles all start with `.formula`.
+  - `pet/` is Pit Pet, a tiny race car to look after, on a blue plastic toy from the capsule machine between the cabinets. `pet/index.ts` lists what each file does. Its screen is 48 by 32 pixels that are only on or off, and never glows. One life takes about three minutes: crate, baby, teenager, full car, competition day, then an ending. `Life` in `pet/life.ts` holds every rule. Answer it quickly for the champion, make mistakes for the cone menace, give an older car tires it didn't ask for to get the diva, and let every heart run out before competition day for the one that slept in. The browser remembers which endings were found (`arcade-pet`).
+  - `pocket/` is Pocket Formula, drawn 160 by 144 with four shades at a time, without three.js. Like FORMULA, it has its own keys and buttons and the arcade waits underneath. `pocket/index.ts` lists what each file does, and every scene and line of text is in `pocket/story.ts`. It saves itself in the browser (`arcade-pocket`). Only the opening is built.
+- `quiet.ts`: waits for a moment when the browser is idle. Anything slow that the visitor isn't waiting for goes through it, such as the footer's text car, the alumni names and `stage.warm()`, so it never lands mid-scroll. `theCar()` and `sharedShade()` in `car.ts` make the car once per page. Use them for anything that only looks at it.
 - `soon.ts`: the empty History page, which links to the current live site until it is built.
 - `sections/asciiCar.ts`: renders the same model very small, then picks the character closest in shape to each block of pixels.
 
@@ -261,7 +266,7 @@ Work on sections alone with `/?only=design,build`.
 | Asset | Where |
 |---|---|
 | Hero photo | `public/media/hero.jpg` (1600×900). The first frame of the hero video, under about 150 KB |
-| Hero video | `public/media/hero.mp4` (1080p) and `hero-small.mp4` (720p, for 900px and under). No sound, a short loop, under about 5 MB |
+| Hero video | `public/media/hero.mp4` (1080p) and `hero-small.mp4` (720p, for 900px and under). No sound. The full 37 seconds, about 13.5 MB and 6.5 MB |
 | Floating team photos | `src` and `alt` in `PHOTOS`, `students.ts`. Vertical or horizontal both work: each slot takes the photo's shape |
 | Hiring photos (building, electronics, code) | `src` and `alt` in `HIRES`, `sponsor.ts`. They crop to fill, so keep faces near the middle |
 | Shop photo at the end of Join | `src` and `alt` in `SHOP`, `data-join.ts`. Crops to fill, so use a horizontal one |

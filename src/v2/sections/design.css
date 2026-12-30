@@ -1,5 +1,8 @@
 /* Styles for #design only. */
-.design-draft { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+/* Fixed to the screen by the browser, like the car. Holding it there from a script shakes, because the page scrolls before scripts run. */
+.design-draft { position: fixed; inset: 0 0 auto; width: 100%; height: 100vh; height: 100svh; overflow: visible; pointer-events: none; }
+/* Fixed things ignore `overflow: hidden`. This keeps the drawing inside its own section. */
+#design .pin { clip-path: inset(0); }
 .design-draft path { fill: none; stroke: #000; stroke-width: 1; }
 .design-draft .is-centre { stroke: var(--blue); stroke-dasharray: 18 4 4 4; }
 .design-draft .is-head { fill: #000; stroke: none; }

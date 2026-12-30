@@ -325,7 +325,7 @@ request();
 Promise.race([placing.ready, new Promise((done) => setTimeout(done, 1500))]).then(() => {
   document.documentElement.classList.remove('is-loading');
   // Off the visitor's path: they are still looking at the first picture.
-  setTimeout(() => stage.warmFlyby(), 600);
+  setTimeout(() => void stage.warm(() => [{ ...stage.pose, pass: 60, opacity: 1 }]), 600);
 });
 // The controls can't be seen during the reveal, so tabbing into them goes straight there.
 place.addEventListener('focusin', () => {

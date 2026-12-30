@@ -179,3 +179,8 @@ window.addEventListener('resize', () => {
   request();
 });
 request();
+if (!still) void stage.warm(() => [
+  { ...stage.pose, pulse: { time: 0, power: 1, signal: 1 } },
+  { ...stage.pose, lap: 0, cones: 1 },
+  { ...stage.pose, wind: { time: 0, reach: 1, shown: 1 } },
+]);

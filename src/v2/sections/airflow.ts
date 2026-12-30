@@ -1,4 +1,5 @@
-import { buildCar } from '../car';
+import { theCar } from '../car';
+import { quiet } from '../quiet';
 import type { Stage } from '../contract';
 
 /**
@@ -172,7 +173,7 @@ function traceCar(): Outline {
   const ctx = c.getContext('2d', { willReadFrequently: true })!;
   ctx.fillStyle = ctx.strokeStyle = '#fff';
   ctx.lineWidth = 1;
-  buildCar().forEach(({ geometry }) => {
+  theCar().forEach(({ geometry }) => {
     const g = geometry.index ? geometry.toNonIndexed() : geometry;
     const pos = g.getAttribute('position');
     ctx.beginPath();
@@ -195,12 +196,22 @@ function traceCar(): Outline {
   const spread = (inside: boolean) => {
     const d = new Float32Array(w * h);
     for (let i = 0; i < d.length; i++) d[i] = solid(i) === inside ? 1e6 : 0;
-    const relax = (i: number, x: number, y: number, dx: number, dy: number) => {
-      if (x + dx < 0 || x + dx >= w || y + dy < 0 || y + dy >= h) return;
-      d[i] = Math.min(d[i], d[i + dy * w + dx] + (dx && dy ? 1.414 : 1));
+    /** From the neighbors already done: the one before, and the three in the row before. `s` is 1 going forward, -1 back. */
+    const relax = (i: number, x: number, y: number, s: number) => {
+      let near = d[i];
+      const before = s > 0 ? x > 0 : x < w - 1;
+      const after = s > 0 ? x < w - 1 : x > 0;
+      if (before) near = Math.min(near, d[i - s] + 1);
+      if (s > 0 ? y > 0 : y < h - 1) {
+        const row = i - s * w;
+        near = Math.min(near, d[row] + 1);
+        if (before) near = Math.min(near, d[row - s] + 1.414);
+        if (after) near = Math.min(near, d[row + s] + 1.414);
+      }
+      d[i] = near;
     };
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (const [a, b] of [[-1, 0], [0, -1], [-1, -1], [1, -1]]) relax(y * w + x, x, y, a, b);
-    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) for (const [a, b] of [[1, 0], [0, 1], [1, 1], [-1, 1]]) relax(y * w + x, x, y, a, b);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) relax(y * w + x, x, y, 1);
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) relax(y * w + x, x, y, -1);
     return d;
   };
   const out = spread(false);
@@ -243,17 +254,18 @@ function traceCar(): Outline {
 export interface AirflowText {
   /** Rows in the order they arrive. */
   lines(fits: (s: string) => boolean): string[];
+  /** Called if it turns out this browser can't draw them. */
+  failed(error: unknown): void;
 }
 
 export class Airflow {
   readonly canvas = document.createElement('canvas');
   private gl: WebGLRenderingContext;
   private at: Record<string, WebGLUniformLocation | null> = {};
-  private outline: Outline;
-  private textTexture: WebGLTexture;
+  private outline!: Outline;
+  private textTexture!: WebGLTexture;
   private textHeight = 1;
   private size = { w: 0, h: 0, ratio: 1 };
-  private stage?: Stage;
   private top = 0;
   private progress = 0;
   private lastTop?: number;
@@ -263,27 +275,44 @@ export class Airflow {
   private queued = false;
   private blank = true;
   private ready = false;
+  private prepared = false;
 
-  constructor(private source: AirflowText) {
+  constructor(private source: AirflowText, private stage: Stage) {
     const gl = this.canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: true, powerPreference: 'low-power' });
     if (!gl) throw new Error('No WebGL');
     this.gl = gl;
-    this.outline = traceCar();
-    this.setup();
-    this.textTexture = gl.createTexture()!;
     this.canvas.addEventListener('webglcontextlost', (e) => e.preventDefault());
     this.canvas.addEventListener('webglcontextrestored', () => {
+      if (!this.prepared) return;
       this.setup();
       this.textTexture = gl.createTexture()!;
       this.size.w = 0;
       this.draw();
     });
     // Drawing type before the font has loaded would bake in the fallback.
-    document.fonts.load("600 80px 'Mona Sans'").catch(() => undefined).then(() => {
+    document.fonts.load("600 80px 'Mona Sans'").catch(() => undefined).then(async () => {
       this.ready = true;
       this.size.w = 0;
-      this.request();
+      // The names come near the end of the page, so they're made ready once it has settled.
+      if (document.readyState !== 'complete') await new Promise((done) => window.addEventListener('load', done, { once: true }));
+      await quiet(5000);
+      if (this.prepare()) this.draw();
     });
+  }
+
+  /** Everything the first picture needs. Sooner than planned if the visitor gets here first. */
+  private prepare() {
+    if (this.prepared) return true;
+    try {
+      this.outline = traceCar();
+      this.setup();
+    } catch (error) {
+      this.ready = false;
+      this.source.failed(error);
+      return false;
+    }
+    this.textTexture = this.gl.createTexture()!;
+    return (this.prepared = true);
   }
 
   private setup() {
@@ -380,8 +409,7 @@ export class Airflow {
   }
 
   /** `progress` 0: names just above the screen. 1: names just below it. */
-  update(progress: number, stage: Stage) {
-    this.stage = stage;
+  update(progress: number) {
     this.progress = progress;
     this.draw();
   }
@@ -397,7 +425,7 @@ export class Airflow {
 
   private draw() {
     const { stage, gl } = this;
-    if (!stage || !this.ready || gl.isContextLost()) return;
+    if (!this.ready || gl.isContextLost() || !this.prepare()) return;
     const { w, h } = stage.viewport;
     if (w !== this.size.w || h !== this.size.h) {
       this.layout(w, h);

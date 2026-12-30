@@ -46,7 +46,7 @@ User stories to test against:
 One continuous scroll through three "rooms": black, white, black. The car connects them. **Join** and **Sponsor** stay in the header the whole time, so nobody has to finish the story to act.
 
 1. **Hero (black).** The existing track video, full-bleed. Team name and one line of text.
-2. **Handoff (black).** Video cuts to black. The car appears, whole. One line: UCLA, founded 2012, student-built.
+2. **Handoff (black).** The video lifts away as you scroll. Underneath is the car, whole, with its headline. One line: UCLA, founded 2012, student-built.
 3. **Pinned car, four beats [assumed]:**
    1. *Design (white):* the background becomes drawing paper and the car becomes a line drawing with dimensions. The retro-engineering moment.
    2. *Build (white):* the drawing comes apart, with callouts naming the subteam behind each part. Then "Built by students." in huge type, with photos of the team drifting past it: in the shop, late nights, at competition, having fun. It ends on the whole team.
@@ -131,7 +131,7 @@ Bass later warned that split-screen became an empty trick when overused. We trie
 
 | Need | Source | Status |
 |---|---|---|
-| Hero video | bruinformula.com, 1080p, 37 s | In place as a short loop cut from the site's copy. The original file would look sharper |
+| Hero video | bruinformula.com, 1080p, 37 s | In place in full, from the site's copy. The original file would look sharper |
 | Car and team photos | bruinformula.com gallery | Exist. Get full-size originals |
 | 11 candid team photos, plus one of the whole team | Gallery and members' phones first. Vertical or horizontal | Placeholders for now |
 | 3 photos for "What you get": students building, wiring electronics, and writing code | Gallery and members' phones first | Placeholders for now |
@@ -232,8 +232,10 @@ Proposed order:
 ### Hidden arcade
 
 - An easter egg with small games that nod to classics. It should look nothing like the site.
-- **Photo Finish** (built): photograph the car as it comes past. A nod to Pokémon Snap and Duck Hunt, with a laughing bear when you miss.
-- **Next:** a top-down driving game, a nod to the first GTA.
+- **Photo Finish** (built): photograph our car as it comes past. Rounds are random, never end and keep getting harder. You have 3 lives. A nod to Pokémon Snap and Duck Hunt, with a laughing bear when you miss.
+- **FORMULA** (built): a race against the clock that nods to the Sega Genesis, with "FORMULA" sung on the boot screen. Braking charges the battery, and the battery powers the boost. Speed is a bar with no number, so it never suggests a real top speed.
+- **Pocket Formula** (the opening is built): a Game Boy style adventure. You wake up late, so the only car left is Mk 11, which follows you around. It ends at Route 1 with "To be continued". Still to come: music, Route 1 and Tech Inspection, the first gym.
+- **Later:** a top-down driving game, a nod to the first GTA.
 - Our own names, art and sounds. No AI-generated art.
 
 ### History page (empty for now)

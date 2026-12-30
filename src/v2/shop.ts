@@ -30,8 +30,8 @@ const smoke = new Smoke(canvas);
 
 /** The logo, by its top left corner. It drifts around and bounces off the walls, like the old DVD player screensaver. */
 const drift = { x: 0, y: 0, vx: 1, vy: 1, w: 0, h: 0 };
-/** A new color at every bounce. */
-const COLORS = ['#fff', 'var(--yellow)', 'var(--blue)'];
+/** It switches color at every bounce. */
+const COLORS = ['#fff', 'var(--blue)'];
 let color = 0;
 /** Its usual speed, in pixels a second. After a throw it slows back down to this. */
 let cruise = 0;
@@ -39,6 +39,8 @@ let grip: { id: number; dx: number; dy: number; x: number; y: number; t: number 
 
 let paused = reducedMotion();
 let away = false;
+/** False until the air has found its way around the logo. */
+let ready = false;
 let frame = 0;
 let last = 0;
 /** The pointer, and how fast it's going. `fresh` until a frame has used it. */
@@ -81,7 +83,7 @@ function show() {
 }
 
 // While paused, it only moves in your hand.
-const going = () => !away && (!paused || !!grip);
+const going = () => ready && !away && (!paused || !!grip);
 function tick(now: number) {
   frame = 0;
   if (!going()) return;
@@ -100,7 +102,11 @@ function run() {
   frame = requestAnimationFrame(tick);
 }
 
-/** Sizes everything, then lets the air find its way around the logo, so nobody sees it start. */
+/** Moments of air to work out before anyone sees it, so nobody sees it start. */
+const SETTLE = 100;
+/** How long to work on that at a time, in milliseconds, so a slow computer can still show the page and answer clicks. */
+const SLICE = 30;
+let settling = 0;
 function start() {
   const [w, h] = [air.clientWidth, air.clientHeight];
   Object.assign(drift, { w: mark.offsetWidth, h: mark.offsetHeight });
@@ -117,8 +123,25 @@ function start() {
     }
   });
   smoke.build();
-  for (let i = 0; i < 100; i++) advance(1 / 40);
-  show();
+  window.clearTimeout(settling);
+  let left = SETTLE;
+  const settle = () => {
+    const began = performance.now();
+    // After a resize the picture is already up, so it's finished in one go instead of blinking.
+    while (left > 0 && (ready || performance.now() - began < SLICE)) {
+      advance(1 / 40);
+      left--;
+    }
+    if (left > 0) return void (settling = window.setTimeout(settle));
+    ready = true;
+    air.style.visibility = '';
+    show();
+    run();
+  };
+  if (ready) return settle();
+  // The words first, then the tunnel.
+  air.style.visibility = 'hidden';
+  requestAnimationFrame(() => { settling = window.setTimeout(settle); });
 }
 
 const follow = (e: PointerEvent) => {

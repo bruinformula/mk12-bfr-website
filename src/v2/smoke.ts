@@ -9,12 +9,39 @@ const FINE = 3;
 /** Room around the shape, so the smoke never touches it. */
 const MARGIN = 9;
 
-/** Rounds of correction that keep the air from piling up anywhere, each frame. */
+/** Rounds of correction that keep the air from piling up anywhere, each frame. A multiple of four. */
 const ROUNDS = 36;
+/** Each correction goes this much too far on purpose, which gets there in fewer rounds. */
+const OVER = 1.9;
 /** Threads get fainter as they stretch. Everything equally faint is drawn in one go, so there are only this many shades. */
 const SHADES = 14;
 /** A thread fades in and out over this many points wherever it's torn. Anything shorter than two of those is a crumb, and is left out. */
 const TAPER = 14;
+
+/** Evens out one cell, so what flows in flows out. */
+function even(u: Float32Array, v: Float32Array, sides: Uint8Array, nx: number, c: number) {
+  const s = sides[c];
+  if (s === 15) {
+    // Open all round, as nearly every cell is.
+    const p = (u[c + 1] - u[c] + v[c + nx] - v[c]) * 0.25 * OVER;
+    u[c] += p;
+    u[c + 1] -= p;
+    v[c] += p;
+    v[c + nx] -= p;
+  } else if (s) evenBeside(u, v, s, nx, c);
+}
+/** The same, next to something solid. Apart, so the common case stays small and quick. */
+function evenBeside(u: Float32Array, v: Float32Array, s: number, nx: number, c: number) {
+  const l = s & 1;
+  const r = (s >> 1) & 1;
+  const t = (s >> 2) & 1;
+  const b = s >> 3;
+  const p = ((u[c + 1] - u[c] + v[c + nx] - v[c]) / (l + r + t + b)) * OVER;
+  u[c] += l * p;
+  u[c + 1] -= r * p;
+  v[c] += t * p;
+  v[c + nx] -= b * p;
+}
 
 export class Smoke {
   private w = 0;
@@ -31,6 +58,8 @@ export class Smoke {
   private curl = new Float32Array(0);
   /** 1 is air, 0 is solid. The outermost cells sit just outside the picture. */
   private open = new Uint8Array(0);
+  /** Which sides of each cell are open, added up: 1 left, 2 right, 4 top, 8 bottom. 0 is a cell to skip. */
+  private sides = new Uint8Array(0);
 
   /** The threads. Each is a ring of points, and `head` is the newest in every one. */
   private threads = 0;
@@ -129,6 +158,7 @@ export class Smoke {
     this.v2 = new Float32Array(n);
     this.curl = new Float32Array(n);
     this.open = new Uint8Array(n);
+    this.sides = new Uint8Array(n);
     const between = w < 700 ? 9 : 11;
     this.threads = Math.floor(h / between);
     this.gap = 5;
@@ -200,28 +230,32 @@ export class Smoke {
       if (!open[c] || !open[c - 1] || !open[c - nx]) continue;
       const gx = Math.abs(curl[c + 1]) - Math.abs(curl[c - 1]);
       const gy = Math.abs(curl[c + nx]) - Math.abs(curl[c - nx]);
-      const g = Math.hypot(gx, gy) + 1;
+      const g = Math.sqrt(gx * gx + gy * gy) + 1;
       u[c] += (gy / g) * curl[c] * amount;
       v[c] -= (gx / g) * curl[c] * amount;
     }
   }
 
-  /** What flows into a cell has to flow out of it. */
+  /** What flows into a cell has to flow out of it. This is nearly all of the work, so it looks up as little as it can. */
   private settle() {
-    const { nx, ny, u, v, open } = this;
+    const { nx, ny, u, v, open, sides } = this;
     for (let j = 1; j < ny - 1; j++) if (open[j * nx + 1]) u[j * nx + 1] = this.wind;
-    for (let round = 0; round < ROUNDS; round++) {
-      for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) {
-        const c = j * nx + i;
-        if (!open[c]) continue;
-        const [l, r, t, b] = [open[c - 1], open[c + 1], open[c - nx], open[c + nx]];
-        const n = l + r + t + b;
-        if (!n) continue;
-        const p = ((u[c + 1] - u[c] + v[c + nx] - v[c]) / n) * 1.9;
-        u[c] += l * p;
-        u[c + 1] -= r * p;
-        v[c] += t * p;
-        v[c + nx] -= b * p;
+    for (let j = 1; j < ny - 1; j++) for (let c = j * nx + 1; c < j * nx + nx - 1; c++) {
+      sides[c] = open[c] && open[c - 1] + open[c + 1] * 2 + open[c - nx] * 4 + open[c + nx] * 8;
+    }
+    // In one round, each cell waits for the one before it. So four rounds go down the picture together, two rows apart,
+    // where they can't touch: the processor works on all four at once, and the answer is exactly the same.
+    // Row 0 is solid wall, so a round that hasn't started or has finished waits there.
+    const row = (j: number) => (j > 0 && j < ny - 1 ? j * nx : 0);
+    for (let round = 0; round < ROUNDS; round += 4) {
+      for (let j = 1; j < ny + 5; j++) {
+        const [r0, r1, r2, r3] = [row(j), row(j - 2), row(j - 4), row(j - 6)];
+        for (let i = 1; i < nx - 1; i++) {
+          even(u, v, sides, nx, r0 + i);
+          even(u, v, sides, nx, r1 + i);
+          even(u, v, sides, nx, r2 + i);
+          even(u, v, sides, nx, r3 + i);
+        }
       }
     }
   }
@@ -296,7 +330,7 @@ export class Smoke {
         const c = at(base, n);
         const [x, y] = [px[c], py[c]];
         // Averaged along the thread, so it dims gradually.
-        stretch += (Math.hypot(x - x0, y - y0) / gap - stretch) * 0.12;
+        stretch += (Math.sqrt((x - x0) ** 2 + (y - y0) ** 2) / gap - stretch) * 0.12;
         const ends = Math.min(1, (b - n) / TAPER, whole ? 1 : (n - a) / TAPER);
         const next = Math.round(SHADES * 0.9 * Math.min(1, 1.6 / stretch) * ends);
         const [hx, hy] = [(x0 + x) / 2, (y0 + y) / 2];
@@ -316,7 +350,7 @@ export class Smoke {
       for (let n = 0; n < points; n++) {
         const c = at(base, n);
         const [x, y] = [px[c], py[c]];
-        const torn = Math.hypot(x - x0, y - y0) > gap * 9;
+        const torn = (x - x0) ** 2 + (y - y0) ** 2 > (gap * 9) ** 2;
         const hidden = x > w + 30 || this.covers(x, y);
         if (torn || hidden) {
           piece(base, from, n - 1);

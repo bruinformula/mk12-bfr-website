@@ -65,7 +65,7 @@ export const people: Section = {
       : [{ at: 0, ...beside }, { at: TURN, ...beside }, { at: ABOVE, ...above }];
     return keys;
   },
-  mount(pin) {
+  mount(pin, stage) {
     pinned = pin;
     const half = ALUMNI.length / 2;
     const names = (list: string[]) => `<ul class="huge">${list.map((a) => `<li>${a}</li>`).join('')}</ul>`;
@@ -82,7 +82,15 @@ export const people: Section = {
     // The names above stay for screen readers. Without motion or WebGL they are also what everyone sees.
     if (reducedMotion()) return;
     try {
-      air = new Airflow({ lines: rows });
+      air = new Airflow({
+        lines: rows,
+        failed(error) {
+          console.warn('Moving names unavailable, showing them still.', error);
+          air?.canvas.remove();
+          air = undefined;
+          pin.classList.remove('has-air');
+        },
+      }, stage);
     } catch (error) {
       console.warn('Moving names unavailable, showing them still.', error);
       return;
@@ -92,8 +100,8 @@ export const people: Section = {
     pin.append(air.canvas);
     pin.classList.add('has-air');
   },
-  update(p, stage) {
+  update(p) {
     pinned.classList.toggle('is-alumni', p >= (air ? ABOVE - 0.04 : ABOVE));
-    air?.update(range(p, BLOW, 0.99), stage);
+    air?.update(range(p, BLOW, 0.99));
   },
 };

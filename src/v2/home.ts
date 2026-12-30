@@ -19,7 +19,8 @@ const only = new URLSearchParams(location.search).get('only')?.split(',');
 const sections: Section[] = [hero, handoff, design, build, students, race, people, release].filter((s) => !only || only.includes(s.id));
 
 const canvas = document.querySelector<HTMLCanvasElement>('#car')!;
-const stage = new CarStage(canvas);
+// The opening covers the car, so the page doesn't wait for it.
+const stage = new CarStage(canvas, true);
 const main = document.querySelector('main')!;
 const header = document.querySelector('header')!;
 mountHeader(header);
@@ -113,7 +114,7 @@ function frame(now: number) {
   canvas.style.transform = `translateY(${-Math.max(0, window.scrollY - (last.top + last.height - vh))}px)`;
   document.documentElement.classList.toggle('on-paper', pose.paper > 0.5);
   const first = nodes[0];
-  document.documentElement.classList.toggle('on-footage', first.section === hero && goal < first.top + first.height - stage.viewport.h);
+  document.documentElement.classList.toggle('on-footage', first.section === hero && goal < first.top + first.height);
   colorEdges(pose.paper > 0.5 ? '#fff' : '#000');
   const covered = nodes.some((n) => n.section.opaque && y >= n.top && y + vh < n.top + n.height);
   if (!covered) stage.render(pose);
@@ -135,11 +136,9 @@ function request() {
   }
 }
 
-assistScroll(() => nodes.map((n, i) => {
-  const end = nodes[i + 1]?.top ?? footer.offsetTop;
-  // The hero cuts away at the very end of its pin. Land on the last visible frame.
-  const start = end - stage.viewport.h - (n.section === hero ? 1 : 0);
-  return [start, end];
+assistScroll(() => nodes.map((n) => {
+  const end = n.top + n.height;
+  return [end - stage.viewport.h, end];
 }));
 measure();
 frame(performance.now());
@@ -156,3 +155,4 @@ document.fonts.ready.then(() => {
   measure();
   request();
 });
+void stage.warm(() => nodes.filter((n) => !n.section.opaque).map((n) => n.section.pose && !reducedMotion() ? n.section.pose(0.5, stage.viewport) : n.keys[0]));
