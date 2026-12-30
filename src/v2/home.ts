@@ -4,7 +4,7 @@ import { BASE_POSE, clamp01, mixPose, reducedMotion, smooth, type CarPose, type 
 import { colorEdges } from './edges';
 import { CarStage } from './stage';
 import { mountHeader } from './sections/header';
-import { carShown, hero } from './sections/hero';
+import { hero } from './sections/hero';
 import { handoff } from './sections/handoff';
 import { design } from './sections/design';
 import { build } from './sections/build';
@@ -68,19 +68,8 @@ function poseIn(keys: (CarPose & { at: number })[], p: number): CarPose {
   return keys[keys.length - 1];
 }
 
-/** The footage opens on the real car, side on. The 3D car comes up in the same place, then turns and settles into the handoff. */
-function openingPose(y: number, from: (typeof nodes)[number], to: (typeof nodes)[number]): CarPose {
-  const end = to.keys[0];
-  const sideOn: CarPose = { ...end, az: 88, el: 3, width: end.width * 0.82, shift: [0, 0.16] };
-  const pose = mixPose(sideOn, end, smooth((y - from.top) / (to.top - from.top)));
-  pose.opacity = carShown((y - from.top) / Math.max(1, from.height - stage.viewport.h));
-  return pose;
-}
-
 function poseAt(y: number): CarPose {
   const vh = stage.viewport.h;
-  const [first, second] = nodes;
-  if (first.section === hero && second?.section === handoff && y < second.top && !reducedMotion()) return openingPose(y, first, second);
   for (let i = nodes.length - 1; i >= 0; i--) {
     const n = nodes[i];
     if (y >= n.top) return n.section.pose && !reducedMotion() ? n.section.pose(clamp01((y - n.top) / Math.max(1, n.height - vh)), stage.viewport) : poseIn(n.keys, clamp01((y - n.top) / Math.max(1, n.height - vh)));
@@ -126,7 +115,7 @@ function frame(now: number) {
   const first = nodes[0];
   document.documentElement.classList.toggle('on-footage', first.section === hero && goal < first.top + first.height - stage.viewport.h);
   colorEdges(pose.paper > 0.5 ? '#fff' : '#000');
-  const covered = nodes.some((n) => n.section.opaque && n.section !== hero && y >= n.top && y + vh < n.top + n.height);
+  const covered = nodes.some((n) => n.section.opaque && y >= n.top && y + vh < n.top + n.height);
   if (!covered) stage.render(pose);
   nodes.forEach((n) => {
     if (y + vh <= n.top || y >= n.top + n.height) return;
@@ -148,10 +137,9 @@ function request() {
 
 assistScroll(() => nodes.map((n, i) => {
   const end = nodes[i + 1]?.top ?? footer.offsetTop;
-  // The footage dissolves while the hero is pinned, so settle on the footage or on the car, never in between.
-  const start = n.section === hero && nodes[i + 1]?.section === handoff ? n.top : end - stage.viewport.h - (n.section === hero ? 1 : 0);
-  // The opening is a long gap, so a normal scroll should carry through it.
-  return n.section === hero ? [start, end, false, 0.3] : [start, end];
+  // The hero cuts away at the very end of its pin. Land on the last visible frame.
+  const start = end - stage.viewport.h - (n.section === hero ? 1 : 0);
+  return [start, end];
 }));
 measure();
 frame(performance.now());
