@@ -35,6 +35,11 @@ export const editing = { unsaved: false };
 /** parts.0.name is limited like every other part's name. */
 const fieldOf = (el: HTMLElement) => FIELDS[el.dataset.edit!.replace(/\.\d+/, '')];
 const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
+/** kay, for kay@bruinracing.org. */
+export const shortName = (email: string, me: string) => {
+    const first = email.split(/[.@]/)[0];
+    return email === me ? 'you' : first.charAt(0).toUpperCase() + first.slice(1);
+};
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 function button(label: string, onClick: () => void, className = 'key') {
@@ -46,13 +51,16 @@ function button(label: string, onClick: () => void, className = 'key') {
     return el;
 }
 
-/** The real page in a frame, with its words open for typing. `me` is the email of whoever is signed in. */
-export function pageEditor(teams: Team[], me: string) {
+/**
+ * The real page in a frame, with its words open for typing. `me` is the email of whoever is signed in.
+ * `leave` goes back to the list of pages. Leads don't have one.
+ */
+export function pageEditor(team: Team, me: string, leave?: () => void) {
     const desk = document.createElement('section');
     desk.className = 'desk';
     desk.innerHTML = `
         <div class="desk__bar">
-            <label>Editing: <select></select></label>
+            <p class="desk__title">Editing: ${team.name}</p>
             <div class="desk__views" role="group" aria-label="View"></div>
             <p class="label">Visitors see your changes after you publish and the site updates.</p>
             <a class="plain label" target="_blank">View public page</a>
@@ -66,7 +74,6 @@ export function pageEditor(teams: Team[], me: string) {
             <p role="status"></p>
             <p class="desk__count label"></p>
         </div>`;
-    const select = desk.querySelector('select')!;
     const publicPage = desk.querySelector('a')!;
     const holder = desk.querySelector('.desk__page')!;
     const status = desk.querySelector('[role=status]')!;
@@ -84,9 +91,9 @@ export function pageEditor(teams: Team[], me: string) {
         button('Preview', () => look(true)),
     ];
     desk.querySelector('.desk__views')!.append(...views);
-    select.append(...teams.map((t) => new Option(t.name, t.id)));
+    const back = button('All pages', () => { if (mayLeave()) leave?.(); });
+    if (leave) desk.firstElementChild!.prepend(back);
 
-    let team = teams[0];
     let doc: Document;
     /** What's on the screen, what it was when last opened or saved, and what's published. */
     let content: Content;
@@ -108,10 +115,13 @@ export function pageEditor(teams: Team[], me: string) {
 
     function refresh() {
         const busy = loading || working;
-        editing.unsaved = !loading && !same(content, saved);
-        undo.disabled = save.disabled = busy || !editing.unsaved;
+        const changed = !loading && !same(content, saved);
+        // Something can still finish saving after you've left. That's not this page's business anymore.
+        if (desk.isConnected) editing.unsaved = changed;
+        undo.disabled = save.disabled = busy || !changed;
         publish.disabled = busy || same(content, published);
-        select.disabled = draftsButton.disabled = busy;
+        back.disabled = working;
+        draftsButton.disabled = busy;
         views.forEach((b, i) => {
             b.disabled = loading;
             b.setAttribute('aria-pressed', String(preview === (i === 1)));
@@ -132,7 +142,6 @@ export function pageEditor(teams: Team[], me: string) {
     }
 
     async function open() {
-        team = teams.find((t) => t.id === select.value)!;
         document.title = `Editing ${team.name} | Bruin Formula Racing`;
         publicPage.href = `subteam.html?team=${team.id}`;
         count.textContent = '';
@@ -161,7 +170,6 @@ export function pageEditor(teams: Team[], me: string) {
         const inside = frame.contentDocument;
         if (error || !inside?.querySelector('main > .top')) {
             say(`Couldn’t load this page: ${error?.message ?? 'reload to try again.'}`);
-            select.disabled = false;
             return;
         }
 
@@ -192,12 +200,11 @@ export function pageEditor(teams: Team[], me: string) {
     }
 
     const nameOfDraft = ({ saved_by, saved_at }: Draft) => {
-        const who = saved_by === me ? 'you' : saved_by.split('@')[0];
         const when = new Date(saved_at).toLocaleString(undefined, {
             dateStyle: 'medium',
             timeStyle: 'short',
         });
-        return `Saved by ${who}, ${when}`;
+        return `Saved by ${shortName(saved_by, me)}, ${when}`;
     };
 
     /** Opens or closes the list. `replacing` turns it into a choice of which draft to save over. */
@@ -633,11 +640,6 @@ export function pageEditor(teams: Team[], me: string) {
                 : 'Published. It goes live at the next site update.';
         });
     }
-
-    select.addEventListener('change', () => {
-        if (mayLeave()) open();
-        else select.value = team.id;
-    });
 
     open();
     return desk;

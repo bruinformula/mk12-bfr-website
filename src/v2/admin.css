@@ -54,17 +54,8 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .admin__top .key, .desk .key, .desk .go { min-height: 44px; }
 .desk { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .desk + .editor { width: 100%; overflow: auto; }
-.desk__bar label { font-weight: 600; }
-.desk__bar select {
-    max-width: 100%;
-    min-height: 44px;
-    border: 0;
-    border-bottom: 1px solid var(--ink);
-    border-radius: 0;
-    background: var(--ground);
-    color: inherit;
-    font: inherit;
-}
+.desk__title { font-weight: 600; }
+.desk__bar > .key:first-child { margin-left: -0.75rem; }
 .desk__bar a { margin-left: auto; }
 .desk__page { flex: 1; min-height: 0; margin: 0 var(--edge); border: 1px solid #7d7d7d; }
 .desk iframe { display: block; width: 100%; height: 100%; border: 0; }
@@ -93,6 +84,8 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 }
 .who div { min-width: 0; overflow-wrap: anywhere; }
 .who .key { min-height: 44px; flex: none; }
+.who .plain { flex: none; padding: 0.7rem 0; font-weight: 600; }
+.who .plain + .label { text-align: right; }
 .who__add {
     display: grid;
     gap: 1.75rem;
