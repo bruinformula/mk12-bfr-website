@@ -53,6 +53,7 @@ export function pageEditor(teams: Team[], me: string) {
     desk.innerHTML = `
         <div class="desk__bar">
             <label>Editing: <select></select></label>
+            <div class="desk__views" role="group" aria-label="View"></div>
             <p class="label">Visitors see your changes after you publish and the site updates.</p>
             <a class="plain label" target="_blank">View public page</a>
         </div>
@@ -78,6 +79,11 @@ export function pageEditor(teams: Team[], me: string) {
     const save = button('Save draft', saveDraft);
     const publish = button('Publish', publishPage, 'go');
     desk.lastElementChild!.append(undo, draftsButton, save, publish);
+    const views = [
+        button('Edit', () => look(false)),
+        button('Preview', () => look(true)),
+    ];
+    desk.querySelector('.desk__views')!.append(...views);
     select.append(...teams.map((t) => new Option(t.name, t.id)));
 
     let team = teams[0];
@@ -93,6 +99,10 @@ export function pageEditor(teams: Team[], me: string) {
     /** Opening a page, or waiting for the database to save something. */
     let loading = true;
     let working = false;
+    /** Looking at the page as visitors will, without the outlines and tools. */
+    let preview = false;
+    /** The outlines. Off in a preview. */
+    let style: HTMLStyleElement;
 
     const say = (text: string) => { status.textContent = text; };
 
@@ -102,6 +112,10 @@ export function pageEditor(teams: Team[], me: string) {
         undo.disabled = save.disabled = busy || !editing.unsaved;
         publish.disabled = busy || same(content, published);
         select.disabled = draftsButton.disabled = busy;
+        views.forEach((b, i) => {
+            b.disabled = loading;
+            b.setAttribute('aria-pressed', String(preview === (i === 1)));
+        });
         draftsButton.textContent = `Drafts (${drafts.length})`;
         panel.querySelectorAll('button').forEach((b) => { b.disabled = busy; });
     }
@@ -125,6 +139,8 @@ export function pageEditor(teams: Team[], me: string) {
         loading = true;
         drafts = [];
         draft = undefined;
+        preview = false;
+        holder.classList.remove('is-preview');
         panel.hidden = true;
         draftsButton.setAttribute('aria-expanded', 'false');
         refresh();
@@ -154,7 +170,7 @@ export function pageEditor(teams: Team[], me: string) {
         saved = published;
         content = structuredClone(published);
         version = data.version;
-        const style = doc.createElement('style');
+        style = doc.createElement('style');
         style.textContent = editingCss;
         doc.head.append(style);
         listen();
@@ -332,7 +348,7 @@ export function pageEditor(teams: Team[], me: string) {
             organized: content.organized,
         });
         const main = doc.querySelector('main')!;
-        const scrolled = doc.defaultView!.scrollY;
+        const place = whereAmI();
         // The 3D car and the footer are already running, so they move over as they are.
         const running = ['#car', 'footer'].map((name) => [name, main.querySelector(name)] as const);
         main.innerHTML = subteamPage(team, {
@@ -350,6 +366,39 @@ export function pageEditor(teams: Team[], me: string) {
             else fresh?.remove();
         }
 
+        style.disabled = preview;
+        if (!preview) addTools(main);
+        // Set here, so the page is measured again at its new width.
+        holder.classList.toggle('is-preview', preview);
+        place();
+        refresh();
+    }
+
+    /** Remembers which section is at the top of the screen. Call what it returns to go back there. */
+    function whereAmI() {
+        const page = doc.defaultView!;
+        const y = page.scrollY;
+        const sections = () => [...doc.querySelectorAll('main > section[aria-labelledby]')];
+        const now = sections().find((el) => el.getBoundingClientRect().bottom > 80);
+        const name = now?.getAttribute('aria-labelledby');
+        const top = now?.getBoundingClientRect().top ?? 0;
+        return () => {
+            const again = sections().find((el) => el.getAttribute('aria-labelledby') === name);
+            const goal = again ? page.scrollY + again.getBoundingClientRect().top - top : y;
+            page.scrollTo({ top: goal, behavior: 'instant' });
+        };
+    }
+
+    function look(on: boolean) {
+        if (on === preview) return;
+        preview = on;
+        draw();
+        say(preview
+            ? 'This is what visitors will see once you publish.'
+            : 'Click any outlined text to change it.');
+    }
+
+    function addTools(main: HTMLElement) {
         main.querySelector('.top')!.after(extra(
             'What it makes. This shows on the Subteams list and the Car page, not here.',
             '<p data-edit="makes"></p>',
@@ -357,8 +406,6 @@ export function pageEditor(teams: Team[], me: string) {
         addPartTools(main);
         addFriendTools(main);
         main.querySelectorAll<HTMLElement>('[data-edit]').forEach(openField);
-        doc.defaultView!.scrollTo({ top: scrolled, behavior: 'instant' });
-        refresh();
     }
 
     /** A strip that only the editor shows. */
@@ -542,11 +589,15 @@ export function pageEditor(teams: Team[], me: string) {
 
     /** Goes to the first field with a problem, and says what it is. */
     function stopAt(isWrong: (text: string, max: number, optional?: boolean) => boolean) {
-        const wrong = [...doc.querySelectorAll<HTMLElement>('[data-edit]')].find((el) => {
+        let wrong = [...doc.querySelectorAll<HTMLElement>('[data-edit]')].find((el) => {
             const { max, optional } = fieldOf(el);
             return isWrong(spot(el).get(), max, optional);
         });
         if (!wrong) return false;
+        if (preview) {
+            look(false);
+            wrong = doc.querySelector<HTMLElement>(`[data-edit="${wrong.dataset.edit}"]`)!;
+        }
         wrong.focus();
         wrong.scrollIntoView({ block: 'center' });
         const { label, max } = fieldOf(wrong);

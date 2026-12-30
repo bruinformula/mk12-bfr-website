@@ -68,6 +68,9 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .desk__bar a { margin-left: auto; }
 .desk__page { flex: 1; min-height: 0; margin: 0 var(--edge); border: 1px solid #7d7d7d; }
 .desk iframe { display: block; width: 100%; height: 100%; border: 0; }
+.desk__views { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: -0.75rem; }
+/* The window's full width, so the page is laid out as it will be on this device */
+.desk__page.is-preview { margin: 0; border-inline: 0; }
 .desk__drafts { max-height: 45%; overflow: auto; padding: 1rem var(--edge) 0; }
 .desk__drafts li div { flex: none; }
 .desk [role=status] { flex: 1 1 12rem; }
