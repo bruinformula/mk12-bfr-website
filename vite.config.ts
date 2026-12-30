@@ -4,8 +4,8 @@ import { defineConfig, loadEnv } from 'vite';
 async function subteamText(mode: string, building: boolean) {
   const env = loadEnv(mode, '.');
   try {
-    const url = `${env.VITE_SUPABASE_URL}/rest/v1/subteams`;
-    const response = await fetch(`${url}?select=id,blurb,makes,organized`, {
+    const url = `${env.VITE_SUPABASE_URL}/rest/v1/pages`;
+    const response = await fetch(`${url}?select=id,content`, {
       headers: { apikey: env.VITE_SUPABASE_KEY },
       signal: AbortSignal.timeout(15000),
     });

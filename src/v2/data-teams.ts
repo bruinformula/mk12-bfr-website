@@ -42,9 +42,10 @@ export const TEAMS: Team[] = [
 ];
 
 // what leads wrote in the editor replaces the text above
-for ( const { id, ...text } of __SUBTEAMS__) {
+for (const { id, content } of __SUBTEAMS__) {
   const team = TEAMS.find((t) => t.id === id);
-  if (team) Object.assign(team, text);
+  const { blurb, makes, organized } = content;
+  if (team) Object.assign(team, { blurb, makes, organized });
 }
 
 /** Makes text safe inside HTML, so nobody's code can run as code */

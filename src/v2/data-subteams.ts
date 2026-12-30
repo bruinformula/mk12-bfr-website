@@ -21,8 +21,8 @@ export interface Page {
   steps: { title: string; text: string; photo: Photo }[];
   /** Leave empty until the names are in: the page shows one open spot. */
   leads: Lead[];
-  /** How it splits up its work, in a sentence or two. Leave out until the lead sends it. */
-  organized?: string;
+  /** Who it works with and how */
+  friends?: { team: string; text: string }[];
 }
 
 const want = (text: string): Photo => ({ want: text });
@@ -227,3 +227,22 @@ export const TOGETHER: [string, string, string][] = [
   ['data-acquisition', 'vehicle-dynamics', 'The data shows whether the car handles as planned.'],
   ['business', 'marketing', 'Business finds the sponsors. Marketing shows them off.'],
 ];
+
+//What leads publirshed replaces the words above
+for (const [id, page] of Object.entries(PAGES)) {
+  const words = __SUBTEAMS__.find((row) => row.id === id)?.content;
+  if (words) {
+    page.parts = words.parts.map(({ name, text }) => [name, text]);
+    page.steps = words.steps.map(({ title, text }, i) => ({
+      title,
+      text,
+      photo: page.steps[i]?.photo ?? want('This step')
+    }));
+    page.friends = words.friends;
+  } else {
+    page.friends = TOGETHER.flatMap(([a, b, text]) => {
+      if (a === id) return [{ team: b, text }];
+      return b === id ? [{ team: a, text }] : [];
+    });
+  }
+}
