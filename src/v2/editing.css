@@ -1,0 +1,17 @@
+/* Loaded only inside the page being edited, on top of its own styles. */
+[data-edit] { min-height: 1.4em; outline: 1px dashed #7d7d7d; outline-offset: 6px; cursor: text; }
+[data-edit]:hover { outline: 1px solid currentColor; }
+[data-edit]:focus { outline: 2px solid var(--yellow); }
+.on-paper [data-edit]:focus { outline-color: var(--blue); }
+[data-edit]:empty::before { content: attr(data-hint); opacity: 0.75; }
+.parts dd[data-edit] { margin-top: 1rem; }
+.steps p[data-edit] { margin-top: 1rem; }
+
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem; margin: 0.75rem 0 0 -0.75rem; }
+.parts dl .tools { padding: 0; border: 0; }
+.tools .key { min-height: 44px; }
+.tools select { min-height: 44px; margin-left: 0.75rem; border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; background: var(--ground); color: inherit; font: inherit; }
+.friends li .tools { grid-column: 2; margin-top: 0; }
+main > .extra { display: grid; gap: 1rem; padding-block: 2rem; border-block: 1px solid #7d7d7d; }
+.extra [data-edit] { max-width: 32em; }
+@media (max-width: 700px) { .friends li .tools { grid-column: 1; } }

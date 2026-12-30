@@ -27,7 +27,7 @@ export function peoplePage(me: string) {
             <label>Team email
                 <input name="email" type="email" required
                     pattern="[^@]+@bruinracing[.]org"
-                    title="An address ending in @bruinracing.org"
+                    title="An address ending in @bruinracing.org">
             </label>
             <label>Role <select name="role"></select></label>
             <label>Subteam <select name="subteam"></select></label>
