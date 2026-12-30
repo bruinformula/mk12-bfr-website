@@ -1,12 +1,13 @@
 import './base.css';
 import './subteam.css';
 import { BASE_POSE, reducedMotion, type CarPose, type Zone } from './contract';
-import { PAGES, type Photo } from './data-subteams';
-import { PARTS, TEAMS, esc, pageOf } from './data-teams';
+import { PAGES } from './data-subteams';
+import { PARTS, TEAMS } from './data-teams';
 import { followEdges } from './edges';
 import { mountFooter } from './sections/footer';
 import { mountHeader } from './sections/header';
 import { CarStage } from './stage';
+import { subteamPage } from './subteam-page';
 
 // One template for every subteam: subteam.html?team=chassis. Photos lead, and the car is only a small "you are here".
 
@@ -17,62 +18,12 @@ else show(at);
 
 function show(at: number) {
   const team = TEAMS[at];
-  const page = PAGES[team.id];
-  const next = TEAMS[(at + 1) % TEAMS.length];
-  const kind = team.committee ? 'committee' : 'subteam';
   document.title = `${team.name} | Bruin Formula Racing`;
   document.querySelector<HTMLMetaElement>('meta[name="description"]')!.content = team.blurb;
   mountHeader(document.querySelector('header')!, '/', 'subteams.html');
 
-  const photo = ({ src, alt, want }: Photo) => `<div class="photo">${src ? `<img src="${src}" alt="${alt ?? ''}" loading="lazy">` : `<span class="label">Photo to come: ${want[0].toLowerCase()}${want.slice(1)}</span>`}</div>`;
-  const leads = page.leads.length ? page.leads : [{ name: 'Name to come', role: 'Lead', photo: { want: 'the lead' } }];
-  const friends = (page.friends ?? []).flatMap(({ team: id, text }) => {
-    const other = TEAMS.find((t) => t.id === id);
-    return other ? [{ other, how: text }] : [];
-  });
-
   const main = document.querySelector('main')!;
-  main.innerHTML = `
-    <section class="top" aria-labelledby="name">
-      ${photo(page.photo)}
-      <h1 class="huge" id="name">${team.name}</h1>
-      <p>${esc(team.blurb)}</p>
-    </section>
-    ${page.parts.length ? `
-    <section class="parts" aria-labelledby="parts-title">
-      <div class="parts__car">
-        <a href="car.html#${team.id}"><canvas id="car" aria-hidden="true"></canvas><span class="label plain">See it on the whole car</span></a>
-      </div>
-      <div class="parts__words">
-        <h2 class="huge" id="parts-title">What we ${team.committee ? 'do' : 'make'}.</h2>
-        <dl>${page.parts.map(([name, does]) => `<div><dt>${esc(name)}</dt><dd>${esc(does)}</dd></div>`).join('')}</dl>
-      </div>
-    </section>` : ''}
-    ${page.steps.length ? `
-    <section class="steps on-paper" aria-labelledby="steps-title">
-      <h2 class="huge" id="steps-title">How we work.</h2>
-      <ol>${page.steps.map((s) => `<li>${photo(s.photo)}<h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`).join('')}</ol>
-    </section>` : ''}
-    <section class="people" aria-labelledby="people-title">
-      <h2 class="huge" id="people-title">Who runs it.</h2>
-      <ul>${leads.map((l) => `<li>${photo(l.photo)}<p>${l.name}</p><p class="label">${l.role}</p></li>`).join('')}</ul>
-      <p class="people__how">${esc(team.organized || '') || `To come from the lead: how the ${kind} splits up its work.`}</p>
-    </section>
-    ${friends.length ? `
-    <section class="friends on-paper" aria-labelledby="friends-title">
-      <h2 class="huge" id="friends-title">Who we work with.</h2>
-      <ul>${friends.map(({ other, how }) => `<li><a class="plain" href="${pageOf(other)}">${other.name}</a><p>${esc(how)}</p></li>`).join('')}</ul>
-    </section>` : ''}
-    <section class="end" aria-labelledby="end-title">
-      <h2 class="huge" id="end-title">Come try it.</h2>
-      <div>
-        <p>You don’t need experience, and you can try as many subteams as you like.</p>
-        <a class="go" href="join.html">Join the team</a>
-        <p><a class="plain" href="${pageOf(next)}">Next: ${next.name}</a></p>
-        <p><a class="plain" href="subteams.html">All subteams</a></p>
-      </div>
-    </section>
-    <footer class="footer"></footer>`;
+  main.innerHTML = subteamPage(team, PAGES[team.id]);
   mountFooter(main.querySelector<HTMLElement>('footer')!, '/');
   followEdges();
 
