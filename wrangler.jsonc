@@ -1,0 +1,15 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "mk12-bfr-website",
+  "compatibility_date": "2026-12-01",
+  "main": "src/worker/video.ts",
+  // Cloudflare serves the built files itself. Only videos go through the script above.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": ["/media/*.mp4"]
+  },
+  "workers_dev": true,
+  // Gives each branch its own test address.
+  "preview_urls": true
+}
