@@ -5,6 +5,14 @@ import { subteamPage } from './subteam-page';
 import { supabase } from './supabase';
 
 type Content = (typeof __SUBTEAMS__)[number]['content'];
+interface Draft {
+    slot: number;
+    content: Content;
+    /** The published version it was started from. */
+    based_on: number;
+    saved_by: string;
+    saved_at: string;
+}
 
 /** The same limits as the database, in 0005_pages.sql. Change both together. */
 const FIELDS: Record<string, { label: string; max: number; optional?: boolean }> = {
@@ -19,6 +27,7 @@ const FIELDS: Record<string, { label: string; max: number; optional?: boolean }>
 };
 const MOST_PARTS = 6;
 const MOST_FRIENDS = 8;
+const MOST_DRAFTS = 3;
 
 /** Whether leaving now would lose something. admin.ts asks before it does. */
 export const editing = { unsaved: false };
@@ -37,8 +46,8 @@ function button(label: string, onClick: () => void, className = 'key') {
     return el;
 }
 
-/** The real page in a frame, with its words open for typing. */
-export function pageEditor(teams: Team[]) {
+/** The real page in a frame, with its words open for typing. `me` is the email of whoever is signed in. */
+export function pageEditor(teams: Team[], me: string) {
     const desk = document.createElement('section');
     desk.className = 'desk';
     desk.innerHTML = `
@@ -48,6 +57,10 @@ export function pageEditor(teams: Team[]) {
             <a class="plain label" target="_blank">View public page</a>
         </div>
         <div class="desk__page"></div>
+        <div class="desk__drafts" id="drafts" hidden>
+            <p></p>
+            <ul class="who"></ul>
+        </div>
         <div class="desk__bar">
             <p role="status"></p>
             <p class="desk__count label"></p>
@@ -58,24 +71,50 @@ export function pageEditor(teams: Team[]) {
     const status = desk.querySelector('[role=status]')!;
     const count = desk.querySelector('.desk__count')!;
     const undo = button('Undo changes', undoAll);
+    const panel = desk.querySelector<HTMLElement>('.desk__drafts')!;
+    const draftsButton = button('Drafts', () => { showDrafts(panel.hidden === true); });
+    draftsButton.setAttribute('aria-controls', 'drafts');
+    draftsButton.setAttribute('aria-expanded', 'false');
+    const save = button('Save draft', saveDraft);
     const publish = button('Publish', publishPage, 'go');
-    desk.lastElementChild!.append(undo, publish);
+    desk.lastElementChild!.append(undo, draftsButton, save, publish);
     select.append(...teams.map((t) => new Option(t.name, t.id)));
 
     let team = teams[0];
     let doc: Document;
-    /** What's on the screen, and what was last published. */
+    /** What's on the screen, what it was when last opened or saved, and what's published. */
     let content: Content;
+    let saved: Content;
     let published: Content;
     let version = 0;
-    let busy = true;
+    let drafts: Draft[] = [];
+    /** The draft that's open. Empty while working from the published page. */
+    let draft: Draft | undefined;
+    /** Opening a page, or waiting for the database to save something. */
+    let loading = true;
+    let working = false;
 
     const say = (text: string) => { status.textContent = text; };
 
     function refresh() {
-        editing.unsaved = !busy && !same(content, published);
-        undo.disabled = publish.disabled = !editing.unsaved;
-        select.disabled = busy;
+        const busy = loading || working;
+        editing.unsaved = !loading && !same(content, saved);
+        undo.disabled = save.disabled = busy || !editing.unsaved;
+        publish.disabled = busy || same(content, published);
+        select.disabled = draftsButton.disabled = busy;
+        draftsButton.textContent = `Drafts (${drafts.length})`;
+        panel.querySelectorAll('button').forEach((b) => { b.disabled = busy; });
+    }
+
+    /** Holds the buttons still while the database answers. Typing goes on. */
+    async function work(what: string, job: () => Promise<string>) {
+        working = true;
+        refresh();
+        say(what);
+        const result = await job();
+        working = false;
+        refresh();
+        say(result);
     }
 
     async function open() {
@@ -83,7 +122,11 @@ export function pageEditor(teams: Team[]) {
         document.title = `Editing ${team.name} | Bruin Formula Racing`;
         publicPage.href = `subteam.html?team=${team.id}`;
         count.textContent = '';
-        busy = true;
+        loading = true;
+        drafts = [];
+        draft = undefined;
+        panel.hidden = true;
+        draftsButton.setAttribute('aria-expanded', 'false');
         refresh();
         say('Loading');
 
@@ -97,6 +140,7 @@ export function pageEditor(teams: Team[]) {
         const [{ data, error }] = await Promise.all([
             supabase.from('pages').select('content, version').eq('id', team.id).single(),
             loaded,
+            loadDrafts(),
         ]);
         const inside = frame.contentDocument;
         if (error || !inside?.querySelector('main > .top')) {
@@ -107,6 +151,7 @@ export function pageEditor(teams: Team[]) {
 
         doc = inside;
         published = data.content;
+        saved = published;
         content = structuredClone(published);
         version = data.version;
         const style = doc.createElement('style');
@@ -115,9 +160,167 @@ export function pageEditor(teams: Team[]) {
         listen();
         draw();
         frame.style.visibility = '';
-        busy = false;
+        loading = false;
         refresh();
         say('Click any outlined text to change it.');
+    }
+
+    async function loadDrafts() {
+        const { data, error } = await supabase
+            .from('drafts')
+            .select('slot, content, based_on, saved_by, saved_at')
+            .eq('page', team.id)
+            .order('slot');
+        if (!error) drafts = data;
+        return error;
+    }
+
+    const nameOfDraft = ({ saved_by, saved_at }: Draft) => {
+        const who = saved_by === me ? 'you' : saved_by.split('@')[0];
+        const when = new Date(saved_at).toLocaleString(undefined, {
+            dateStyle: 'medium',
+            timeStyle: 'short',
+        });
+        return `Saved by ${who}, ${when}`;
+    };
+
+    /** Opens or closes the list. `replacing` turns it into a choice of which draft to save over. */
+    async function showDrafts(on: boolean, replacing = false) {
+        draftsButton.setAttribute('aria-expanded', String(on));
+        panel.hidden = !on;
+        if (!on) return;
+        const error = await loadDrafts();
+        const top = panel.querySelector('p')!;
+        if (error) top.textContent = `Couldn’t load the drafts: ${error.message}`;
+        else if (replacing) top.textContent = `All ${MOST_DRAFTS} drafts are taken. Which one should yours replace?`;
+        else top.textContent = `Up to ${MOST_DRAFTS} drafts, shared by everyone who edits this page. Visitors never see them.`;
+
+        const row = (text: string, isOpen: boolean, ...buttons: HTMLButtonElement[]) => {
+            const li = document.createElement('li');
+            const words = document.createElement('p');
+            words.textContent = isOpen ? `${text} (open now)` : text;
+            buttons.forEach((b) => b.setAttribute('aria-label', `${b.textContent}: ${text}`));
+            const box = document.createElement('div');
+            box.append(...buttons);
+            li.append(words, box);
+            return li;
+        };
+        const rows = drafts.map((d) => (replacing
+            ? row(nameOfDraft(d), false, button('Replace', () => replaceDraft(d)))
+            : row(
+                nameOfDraft(d),
+                d.slot === draft?.slot,
+                button('Open', () => openDraft(d)),
+                button('Delete', () => deleteDraft(d)),
+            )));
+        if (!replacing) rows.unshift(row('The published page', !draft, button('Open', openPublished)));
+        panel.querySelector('ul')!.replaceChildren(...rows);
+        refresh();
+        panel.querySelector('button')?.focus();
+    }
+
+    const mayLeave = () => !editing.unsaved || confirm('Leave without saving your changes?');
+
+    function openPublished() {
+        // Loads it again, in case someone published since.
+        if (mayLeave()) open();
+    }
+
+    function openDraft(chosen: Draft) {
+        if (!mayLeave()) return;
+        draft = chosen;
+        saved = chosen.content;
+        content = structuredClone(saved);
+        showDrafts(false);
+        draw();
+        say(chosen.based_on === version
+            ? 'Draft opened'
+            : 'Draft opened. The page was published after this draft was started, so publishing it replaces those newer words.');
+    }
+
+    /** Saves over a draft, but only if nobody changed it since we loaded it. */
+    async function writeOver(old: Draft) {
+        const sent = structuredClone(content);
+        const { data, error } = await supabase
+            .from('drafts')
+            .update({ content: sent, based_on: old === draft ? old.based_on : version })
+            .eq('page', team.id)
+            .eq('slot', old.slot)
+            .eq('saved_at', old.saved_at)
+            .select('slot, content, based_on, saved_by, saved_at');
+        if (error) return `Not saved: ${error.message}`;
+        if (!data.length) {
+            // From here on this is new work, so saving again can't undo theirs.
+            draft = undefined;
+            await loadDrafts();
+            return 'Not saved: someone else changed or deleted that draft. Save again to keep yours as a separate draft.';
+        }
+        return kept(data[0], sent);
+    }
+
+    async function writeNew() {
+        const sent = structuredClone(content);
+        await loadDrafts();
+        const slot = [1, 2, 3].find((n) => !drafts.some((d) => d.slot === n));
+        if (!slot) {
+            await showDrafts(true, true);
+            return 'Not saved yet: choose a draft to replace.';
+        }
+        const { data, error } = await supabase
+            .from('drafts')
+            .insert({ page: team.id, slot, content: sent, based_on: version })
+            .select('slot, content, based_on, saved_by, saved_at');
+        // 23505: someone else took that slot a moment ago.
+        if (error?.code === '23505') return 'Not saved: someone else saved a draft at the same moment. Save again.';
+        if (error) return `Not saved: ${error.message}`;
+        return kept(data[0], sent);
+    }
+
+    async function kept(fresh: Draft, sent: Content) {
+        draft = fresh;
+        saved = sent;
+        await loadDrafts();
+        return same(content, saved) ? 'Draft saved' : 'Draft saved, except what you typed since.';
+    }
+
+    async function saveDraft() {
+        if (stopAt((text, max) => text.length > max)) return;
+        showDrafts(false);
+        await work('Saving', () => (draft ? writeOver(draft) : writeNew()));
+        // Still open means there's a draft to choose.
+        if (!panel.hidden) panel.querySelector('button')?.focus();
+    }
+
+    function replaceDraft(old: Draft) {
+        showDrafts(false);
+        work('Saving', () => writeOver(old));
+    }
+
+    /** Deletes a draft if it's still the one we know. Says whether it did. */
+    async function removeDraft(old: Draft) {
+        const { data, error } = await supabase
+            .from('drafts')
+            .delete()
+            .eq('page', team.id)
+            .eq('slot', old.slot)
+            .eq('saved_at', old.saved_at)
+            .select('slot');
+        await loadDrafts();
+        return !error && data.length > 0;
+    }
+
+    function deleteDraft(old: Draft) {
+        if (!confirm(`Delete this draft? ${nameOfDraft(old)}`)) return;
+        showDrafts(false);
+        work('Deleting', async () => {
+            if (!await removeDraft(old)) return 'Not deleted: someone else changed or deleted that draft.';
+            if (old.slot === draft?.slot) {
+                // Its words stay on the screen, as changes that aren't saved.
+                draft = undefined;
+                saved = published;
+            }
+            return 'Draft deleted';
+        });
     }
 
     /** Builds the page again from `content`, with the editing tools on it. */
@@ -323,61 +526,66 @@ export function pageEditor(teams: Team[]) {
             spot(el).set(tidy(el.textContent!));
             showCount(el);
             refresh();
-            say(editing.unsaved ? 'Not published yet' : 'No changes');
+            say(editing.unsaved ? 'Not saved yet' : 'No changes');
         });
         doc.addEventListener('focusin', (event) => showCount(fieldAt(event)));
         doc.addEventListener('focusout', () => showCount(null));
     }
 
     function undoAll() {
-        if (!confirm('Go back to what’s published? This loses your changes.')) return;
-        content = structuredClone(published);
+        const back = draft ? 'the saved draft' : 'what’s published';
+        if (!confirm(`Go back to ${back}? This loses your changes.`)) return;
+        content = structuredClone(saved);
         draw();
         say('Changes undone');
     }
 
-    async function publishPage() {
-        const fields = [...doc.querySelectorAll<HTMLElement>('[data-edit]')];
-        const wrong = fields.find((el) => {
-            const { length } = spot(el).get();
-            return length > fieldOf(el).max || (!length && !fieldOf(el).optional);
+    /** Goes to the first field with a problem, and says what it is. */
+    function stopAt(isWrong: (text: string, max: number, optional?: boolean) => boolean) {
+        const wrong = [...doc.querySelectorAll<HTMLElement>('[data-edit]')].find((el) => {
+            const { max, optional } = fieldOf(el);
+            return isWrong(spot(el).get(), max, optional);
         });
-        if (wrong) {
-            wrong.focus();
-            wrong.scrollIntoView({ block: 'center' });
-            const { label, max } = fieldOf(wrong);
-            say(spot(wrong).get() ? `“${label}” is over ${max} characters.` : `Fill in “${label}” first.`);
-            return;
-        }
+        if (!wrong) return false;
+        wrong.focus();
+        wrong.scrollIntoView({ block: 'center' });
+        const { label, max } = fieldOf(wrong);
+        say(spot(wrong).get() ? `“${label}” is over ${max} characters.` : `Fill in “${label}” first.`);
+        return true;
+    }
 
-        const sent = structuredClone(content);
-        publish.disabled = undo.disabled = select.disabled = true;
-        say('Publishing');
-        const { data, error } = await supabase.rpc('publish_page', {
-            page_id: team.id,
-            new_content: sent,
-            from_version: version,
-        });
-        if (!error) {
+    function publishPage() {
+        if (stopAt((text, max, optional) => text.length > max || (!text && !optional))) return;
+        if (draft && draft.based_on !== version
+            && !confirm('The page was published after this draft was started. Replace those newer words with this draft?')) return;
+        showDrafts(false);
+        work('Publishing', async () => {
+            const sent = structuredClone(content);
+            const { data, error } = await supabase.rpc('publish_page', {
+                page_id: team.id,
+                new_content: sent,
+                from_version: version,
+            });
+            if (error?.code === 'PT409') {
+                return 'Not published: someone else published this page while you were editing. Save yours as a draft, then open the published page under Drafts to compare.';
+            }
+            if (error?.code === '42501') return 'Not published: you can’t edit this page.';
+            if (error) return `Not published: ${error.message}`;
             version = data;
-            published = sent;
-        }
-        refresh();
-        if (!error) {
-            say(editing.unsaved
-                ? 'Published, except what you typed since.'
-                : 'Published. It goes live at the next site update.');
-        } else if (error.code === 'PT409') {
-            say('Not published: someone else published this page while you were editing. Copy your changes, then reload.');
-        } else if (error.code === '42501') {
-            say('Not published: you can’t edit this page.');
-        } else say(`Not published: ${error.message}`);
+            published = saved = sent;
+            // It's live now, so the draft has done its job.
+            const left = draft && !await removeDraft(draft);
+            draft = undefined;
+            if (!same(content, published)) return 'Published, except what you typed since.';
+            return left
+                ? 'Published. Its draft is still in the list, because someone else changed it.'
+                : 'Published. It goes live at the next site update.';
+        });
     }
 
     select.addEventListener('change', () => {
-        if (editing.unsaved && !confirm('Leave without publishing your changes?')) {
-            select.value = team.id;
-        } else open();
+        if (mayLeave()) open();
+        else select.value = team.id;
     });
 
     open();

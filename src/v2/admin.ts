@@ -38,7 +38,7 @@ async function signIn() {
 }
 
 const signOut = () => button('Sign out', () => {
-    if (!editing.unsaved || confirm('Sign out without publishing your changes?')) {
+    if (!editing.unsaved || confirm('Sign out without saving your changes?')) {
         supabase.auth.signOut();
     }
 });
@@ -59,8 +59,8 @@ async function showPerson(email: string) {
 
 /** This only decides what to show. The database decides what can be published. */
 function showEditor(person: Person, email: string) {
-    const all = canEditAll(person.role)
-    const pages = [pageEditor(TEAMS.filter((t) => all || t.id === person.subteam))];
+    const all = canEditAll(person.role);
+    const pages = [pageEditor(TEAMS.filter((t) => all || t.id === person.subteam), email)];
     if (all) pages.push(peoplePage(email));
 
     const top = document.createElement('div');

@@ -68,14 +68,13 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .desk__bar a { margin-left: auto; }
 .desk__page { flex: 1; min-height: 0; margin: 0 var(--edge); border: 1px solid #7d7d7d; }
 .desk iframe { display: block; width: 100%; height: 100%; border: 0; }
+.desk__drafts { max-height: 45%; overflow: auto; padding: 1rem var(--edge) 0; }
+.desk__drafts li div { flex: none; }
 .desk [role=status] { flex: 1 1 12rem; }
 .desk .go { border: 0; font: inherit; font-weight: 650; }
 .desk .go:disabled { cursor: default; opacity: 0.45; }
 @media (max-width: 700px) {
-    .admin__top, .desk__bar { padding-inline: 0.75rem; }
-    .desk__bar a { margin-left: 0; }
-    .desk__page { margin: 0; border-inline: 0; }
-    .admin__top, .desk__bar { padding-inline: 0.75rem; }
+    .admin__top, .desk__bar, .desk__drafts { padding-inline: 0.75rem; }
     .desk__bar a { margin-left: 0; }
     .desk__page { margin: 0; border-inline: 0; }
 }
