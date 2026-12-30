@@ -20,6 +20,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      # The subteam pages' words come from the database. Both values are public, and Cloudflare has the same two.
       - run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.VITE_SUPABASE_KEY }}
       # Checks the Cloudflare settings without putting anything live.
       - run: npx wrangler deploy --dry-run
