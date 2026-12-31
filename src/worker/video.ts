@@ -1,4 +1,4 @@
-// Runs on Cloudflare for videos only (see run_worker_first in wrangler.jsonc).
+// Runs on Cloudflare for videos (see run_worker_first in wrangler.jsonc) and for addresses that match no file.
 // Safari plays a video only if the server can send part of a file, which Cloudflare's file hosting doesn't do.
 
 type Env = { ASSETS: { fetch(request: Request): Promise<Response> } };
@@ -16,9 +16,15 @@ const parseRange = (header: string | null, size: number) => {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const file = await env.ASSETS.fetch(request);
+    const headers = new Headers(file.headers);
+    if (file.status === 404) {
+      // `_headers` lets browsers keep files for a year. Without this they'd keep "not found" too,
+      // so a file missed during a deploy would stay missing.
+      headers.set('Cache-Control', 'no-store');
+      return new Response(file.body, { status: 404, headers });
+    }
     if (file.status !== 200) return file;
 
-    const headers = new Headers(file.headers);
     headers.set('Accept-Ranges', 'bytes');
     const range = request.headers.get('Range');
     const ifRange = request.headers.get('If-Range');
