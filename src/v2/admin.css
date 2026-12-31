@@ -92,3 +92,43 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
     width: 100%;
     margin-top: 1.5rem;
 }
+
+/* The popup for cropping a photo. */
+.crop {
+    width: min(44rem, 100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.5rem;
+    border: 1px solid #7d7d7d;
+    background: #000;
+    color: #fff;
+}
+.crop::backdrop { background: rgb(0 0 0 / 0.75); }
+.crop form { display: grid; gap: 1rem; }
+.crop h2 { font-size: var(--reading); font-weight: 600; }
+.crop__frame {
+    position: relative;
+    justify-self: center;
+    width: min(100%, 50dvh * var(--ratio));
+    aspect-ratio: var(--ratio);
+    overflow: hidden;
+    /* The usual checks for see-through. */
+    background: repeating-conic-gradient(#2b2b2b 0 25%, #454545 0 50%) 0 0 / 20px 20px;
+    cursor: grab;
+    touch-action: none;
+}
+.crop__frame.is-held { cursor: grabbing; }
+.crop__frame img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+/* Everything outside the part that always shows is dimmed. */
+.crop__frame i { position: absolute; inset: 0; margin: auto; outline: 1px solid #fff; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5); pointer-events: none; }
+.crop label { display: grid; gap: 0.5rem; font-size: var(--label); font-weight: 500; }
+.crop__zoom { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; }
+.crop__zoom label { flex: 1 1 12rem; }
+.crop__zoom .key { min-height: 44px; }
+.crop [type=range] { width: 100%; min-height: 44px; accent-color: #fff; }
+.crop textarea { padding: 0.5rem 0; border: 0; border-bottom: 1px solid #fff; border-radius: 0; background: #000; color: inherit; font: inherit; font-size: var(--reading); font-weight: 400; resize: vertical; }
+.crop__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; }
+.crop__end [role=status] { flex: 1 1 12rem; }
+.crop__end button { min-height: 44px; }
+.crop .go { border: 0; font: inherit; font-weight: 650; }
+.crop .go:disabled { cursor: default; opacity: 0.45; }

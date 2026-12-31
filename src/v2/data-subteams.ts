@@ -228,18 +228,34 @@ export const TOGETHER: [string, string, string][] = [
   ['business', 'marketing', 'Business finds the sponsors. Marketing shows them off.'],
 ];
 
-//What leads publirshed replaces the words above
+type Content = (typeof __SUBTEAMS__)[number]['content'];
+
+/** Where a photo from the editor is kept. */
+const photoUrl = (src: string) => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/photos/${src}`;
+
+/** What a lead wrote, in place of the words, photos and people in the code. The editor uses it too. */
+export function withContent(page: Page, content: Content): Page {
+  const photo = (saved: Content['photo'], frame: Photo): Photo => (saved
+    ? { ...frame, src: photoUrl(saved.src), alt: saved.alt }
+    : { want: frame.want });
+  return {
+    photo: photo(content.photo, page.photo),
+    parts: content.parts.map(({ name, text }) => [name, text]),
+    steps: content.steps.map((s, i) => ({
+      title: s.title,
+      text: s.text,
+      photo: photo(s.photo, page.steps[i]?.photo ?? want('This step')),
+    })),
+    leads: content.leads?.map((l) => ({ name: l.name, role: l.role, photo: photo(l.photo, want('This person')) })) ?? page.leads,
+    friends: content.friends,
+  };
+}
+
+// What leads published replaces what's above.
 for (const [id, page] of Object.entries(PAGES)) {
-  const words = __SUBTEAMS__.find((row) => row.id === id)?.content;
-  if (words) {
-    page.parts = words.parts.map(({ name, text }) => [name, text]);
-    page.steps = words.steps.map(({ title, text }, i) => ({
-      title,
-      text,
-      photo: page.steps[i]?.photo ?? want('This step')
-    }));
-    page.friends = words.friends;
-  } else {
+  const content = __SUBTEAMS__.find((row) => row.id === id)?.content;
+  if (content) Object.assign(page, withContent(page, content));
+  else {
     page.friends = TOGETHER.flatMap(([a, b, text]) => {
       if (a === id) return [{ team: b, text }];
       return b === id ? [{ team: a, text }] : [];

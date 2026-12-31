@@ -1,5 +1,6 @@
+import { PHOTO_TYPES, SHAPES, askPhoto, type SavedPhoto } from './admin-photo';
 import editingCss from './editing.css?inline';
-import { PAGES } from './data-subteams';
+import { PAGES, withContent } from './data-subteams';
 import { TEAMS, type Team } from './data-teams';
 import { subteamPage } from './subteam-page';
 import { supabase } from './supabase';
@@ -14,7 +15,7 @@ interface Draft {
     saved_at: string;
 }
 
-/** The same limits as the database, in 0005_pages.sql. Change both together. */
+/** The same limits as the database, in 0007_photos.sql. Change both together. */
 const FIELDS: Record<string, { label: string; max: number; optional?: boolean }> = {
     blurb: { label: 'Description', max: 200 },
     makes: { label: 'What it makes', max: 120, optional: true },
@@ -23,10 +24,13 @@ const FIELDS: Record<string, { label: string; max: number; optional?: boolean }>
     'parts.text': { label: 'What it’s for', max: 140 },
     'steps.title': { label: 'Step', max: 30 },
     'steps.text': { label: 'What happens in this step', max: 160 },
+    'leads.name': { label: 'Name', max: 60 },
+    'leads.role': { label: 'Role', max: 40 },
     'friends.text': { label: 'How you work together', max: 140 },
 };
 const MOST_PARTS = 6;
 const MOST_FRIENDS = 8;
+const MOST_PEOPLE = 6;
 const MOST_DRAFTS = 3;
 
 /** Whether leaving now would lose something. admin.ts asks before it does. */
@@ -40,7 +44,11 @@ export const shortName = (email: string, me: string) => {
     const first = email.split(/[.@]/)[0];
     return email === me ? 'you' : first.charAt(0).toUpperCase() + first.slice(1);
 };
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/** The database returns things in its own order, so the order inside doesn't count. */
+const sorted = (_: string, value: unknown) => (value && typeof value === 'object' && !Array.isArray(value)
+    ? Object.fromEntries(Object.entries(value).sort())
+    : value);
+const same = (a: unknown, b: unknown) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
 
 function button(label: string, onClick: () => void, className = 'key') {
     const el = document.createElement('button');
@@ -174,7 +182,8 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         }
 
         doc = inside;
-        published = data.content;
+        // Pages from before there were people don't have a list of them.
+        published = { leads: [], ...data.content };
         saved = published;
         content = structuredClone(published);
         version = data.version;
@@ -252,7 +261,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
     function openDraft(chosen: Draft) {
         if (!mayLeave()) return;
         draft = chosen;
-        saved = chosen.content;
+        saved = { leads: [], ...chosen.content };
         content = structuredClone(saved);
         showDrafts(false);
         draw();
@@ -358,15 +367,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         const place = whereAmI();
         // The 3D car and the footer are already running, so they move over as they are.
         const running = ['#car', 'footer'].map((name) => [name, main.querySelector(name)] as const);
-        main.innerHTML = subteamPage(team, {
-            ...own,
-            parts: content.parts.map(({ name, text }) => [name, text]),
-            steps: content.steps.map((step, i) => ({
-                ...step,
-                photo: own.steps[i]?.photo ?? { want: 'This step' },
-            })),
-            friends: content.friends,
-        });
+        main.innerHTML = subteamPage(team, withContent(own, content));
         for (const [name, old] of running) {
             const fresh = main.querySelector(name);
             if (old) fresh?.replaceWith(old);
@@ -412,6 +413,8 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         ));
         addPartTools(main);
         addFriendTools(main);
+        addPeopleTools(main);
+        main.querySelectorAll<HTMLElement>('[data-photo]').forEach(addPhotoTools);
         main.querySelectorAll<HTMLElement>('[data-edit]').forEach(openField);
     }
 
@@ -430,33 +433,104 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         return row;
     }
 
-    /** Changes a list, then puts the keyboard on what changed. */
+    /** Changes a list or a photo, then puts the keyboard on what changed. */
     function change(edit: () => void, focusOn: string) {
         edit();
         draw();
-        doc.querySelector<HTMLElement>(`[data-edit="${focusOn}"]`)?.focus();
+        doc.querySelector<HTMLElement>(`[data-edit="${focusOn}"], [data-photo="${focusOn}"] button`)?.focus();
+        say(editing.unsaved ? 'Not saved yet' : 'No changes');
+    }
+
+    /** Move and Remove, for each row of a list. `least` rows always stay. */
+    function addRowTools(rows: Iterable<Element>, name: 'parts' | 'leads', least: number) {
+        const list: { name: string }[] = content[name]!;
+        const move = (from: number, to: number) => change(() => {
+            list.splice(to, 0, ...list.splice(from, 1));
+        }, `${name}.${to}.name`);
+        [...rows].forEach((row, i) => {
+            const up = button('Move up', () => move(i, i - 1));
+            const down = button('Move down', () => move(i, i + 1));
+            const remove = button('Remove', () => change(() => {
+                list.splice(i, 1);
+            }, `${name}.${Math.max(0, i - 1)}.name`));
+            up.disabled = i === 0;
+            down.disabled = i === list.length - 1;
+            remove.disabled = list.length <= least;
+            [up, down, remove].forEach((b) => {
+                b.setAttribute('aria-label', `${b.textContent}: ${list[i].name || 'new'}`);
+            });
+            row.append(tools(up, down, remove));
+        });
+    }
+
+    function addPeopleTools(main: HTMLElement) {
+        const leads = content.leads!;
+        // With nobody listed, the page shows one open spot. It isn't a person, so it gets no tools.
+        if (leads.length) addRowTools(main.querySelectorAll('.people li'), 'leads', 0);
+        const add = button('Add a person', () => change(() => {
+            leads.push({ name: '', role: 'Lead' });
+        }, `leads.${leads.length}.name`));
+        add.disabled = leads.length >= MOST_PEOPLE;
+        main.querySelector('.people ul')!.append(tools(add));
+    }
+
+    /** Click a frame or drop a photo on it. */
+    function addPhotoTools(frame: HTMLElement) {
+        const path = frame.dataset.photo!;
+        const { get, set } = spot<SavedPhoto | undefined>(path);
+        const old = get();
+        const shape = SHAPES[path === 'photo' ? 'main' : path.startsWith('steps') ? 'step' : 'person'];
+
+        async function put(file?: File) {
+            if (file && !PHOTO_TYPES.includes(file.type)) {
+                say('Choose a JPEG or PNG photo.');
+                return;
+            }
+            const photo = await askPhoto(team.id, shape, file, old);
+            // The page may be closed by now, with the browser's Back button.
+            if (photo && desk.isConnected) change(() => set(photo), path);
+        }
+        function choose() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = PHOTO_TYPES.join();
+            input.addEventListener('change', () => {
+                if (input.files?.[0]) put(input.files[0]);
+            });
+            input.click();
+        }
+
+        const row = tools(button(old ? 'Replace' : 'Add a photo', choose));
+        if (old) {
+            row.append(
+                button('Description', () => put()),
+                button('Remove', () => change(() => set(undefined), path)),
+            );
+            row.querySelectorAll('button').forEach((b) => {
+                b.setAttribute('aria-label', `${b.textContent}: photo of ${old.alt}`);
+            });
+        }
+        frame.append(row);
+        frame.addEventListener('click', (event) => {
+            if (!(event.target as Element).closest('button')) choose();
+        });
+        // Dragging over a button inside the frame also counts as leaving it, so this counts both ways.
+        let over = 0;
+        const light = (by: number) => {
+            over += by;
+            frame.classList.toggle('is-over', over > 0);
+        };
+        frame.addEventListener('dragenter', () => light(1));
+        frame.addEventListener('dragleave', () => light(-1));
+        frame.addEventListener('drop', (event) => {
+            light(-over);
+            if (event.dataTransfer?.files[0]) put(event.dataTransfer.files[0]);
+        });
     }
 
     function addPartTools(main: HTMLElement) {
         const { parts } = content;
-        const move = (from: number, to: number) => change(() => {
-            parts.splice(to, 0, ...parts.splice(from, 1));
-        }, `parts.${to}.name`);
-        main.querySelectorAll('.parts dl > div').forEach((row, i) => {
-            const up = button('Move up', () => move(i, i - 1));
-            const down = button('Move down', () => move(i, i + 1));
-            const remove = button('Remove', () => change(() => {
-                parts.splice(i, 1);
-            }, `parts.${Math.max(0, i - 1)}.name`));
-            up.disabled = i === 0;
-            down.disabled = i === parts.length - 1;
-            remove.disabled = parts.length === 1;
-            [up, down, remove].forEach((b) => {
-                b.setAttribute('aria-label', `${b.textContent}: ${parts[i].name || 'new part'}`);
-            });
-            row.append(tools(up, down, remove));
-        });
-
+        addRowTools(main.querySelectorAll('.parts dl > div'), 'parts', 1);
         const add = button('Add a part', () => change(() => {
             parts.push({ name: '', text: '' });
         }, `parts.${parts.length}.name`));
@@ -500,21 +574,24 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         }
     }
 
-    /** Finds where a field's words are kept: parts.0.name is content.parts[0].name. */
-    function spot(el: HTMLElement) {
-        const keys = el.dataset.edit!.split('.');
+    /** Finds where something is kept: parts.0.name is content.parts[0].name. */
+    function spot<T = string>(path: string) {
+        const keys = path.split('.');
         const last = keys.pop()!;
         const box = keys.reduce((at: any, key) => at[key], content);
         return {
-            get: () => box[last] as string,
-            set: (text: string) => { box[last] = text; },
+            get: () => box[last] as T,
+            set: (value: T) => {
+                if (value === undefined) delete box[last];
+                else box[last] = value;
+            },
         };
     }
 
     function openField(el: HTMLElement) {
         const { label, max } = fieldOf(el);
         // Also clears the "To come from the lead" line the public page shows.
-        el.textContent = spot(el).get();
+        el.textContent = spot(el.dataset.edit!).get();
         // Plain text only: pasted bold, colors and links don't come along.
         el.setAttribute('contenteditable', 'plaintext-only');
         el.setAttribute('role', 'textbox');
@@ -570,14 +647,18 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             if (fits) doc.execCommand('insertText', false, fits);
             if (fits.length < text.length) say(`Cut to fit ${fieldOf(el).max} characters.`);
         });
-        doc.addEventListener('drop', (event) => event.preventDefault());
+        // Otherwise a photo dropped beside a frame opens in place of the page.
+        ['dragover', 'drop'].forEach((type) => {
+            doc.addEventListener(type, (event) => event.preventDefault());
+            desk.addEventListener(type, (event) => event.preventDefault());
+        });
 
         doc.addEventListener('input', (event) => {
             const el = fieldAt(event);
             if (!el) return;
             // Browsers leave a line break behind in an emptied field.
             if (!el.textContent) el.replaceChildren();
-            spot(el).set(tidy(el.textContent!));
+            spot(el.dataset.edit!).set(tidy(el.textContent!));
             showCount(el);
             refresh();
             say(editing.unsaved ? 'Not saved yet' : 'No changes');
@@ -598,7 +679,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
     function stopAt(isWrong: (text: string, max: number, optional?: boolean) => boolean) {
         let wrong = [...doc.querySelectorAll<HTMLElement>('[data-edit]')].find((el) => {
             const { max, optional } = fieldOf(el);
-            return isWrong(spot(el).get(), max, optional);
+            return isWrong(spot(el.dataset.edit!).get(), max, optional);
         });
         if (!wrong) return false;
         if (preview) {
@@ -608,7 +689,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         wrong.focus();
         wrong.scrollIntoView({ block: 'center' });
         const { label, max } = fieldOf(wrong);
-        say(spot(wrong).get() ? `“${label}” is over ${max} characters.` : `Fill in “${label}” first.`);
+        say(spot(wrong.dataset.edit!).get() ? `“${label}” is over ${max} characters.` : `Fill in “${label}” first.`);
         return true;
     }
 

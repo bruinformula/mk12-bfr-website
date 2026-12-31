@@ -15,3 +15,11 @@
 main > .extra { display: grid; gap: 1rem; padding-block: 2rem; border-block: 1px solid #7d7d7d; }
 .extra [data-edit] { max-width: 32em; }
 @media (max-width: 700px) { .friends li .tools { grid-column: 1; } }
+
+[data-photo] { cursor: pointer; }
+[data-photo]::after { content: ''; position: absolute; inset: 0; border: 1px dashed #7d7d7d; pointer-events: none; }
+[data-photo]:hover::after { border: 1px solid #fff; }
+[data-photo].is-over::after { border: 4px solid var(--yellow); }
+[data-photo] .tools { position: absolute; z-index: 1; top: 0; left: 0; margin: 0; background: #000; color: #fff; }
+.people li > .tools, .people ul > .tools { align-self: start; }
+.people li p[data-edit] { margin-top: 1rem; }

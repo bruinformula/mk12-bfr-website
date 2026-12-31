@@ -4,13 +4,13 @@ import { TEAMS, esc, pageOf, type Team } from './data-teams';
 /**
  * Everything inside <main> on a subteam's page. The public page and the editor both use it, so they always look the same.
  * data-edit marks the words a lead can change. Its value says where they're saved: parts.0.name is the first part's name.
+ * data-photo does the same for photos.
  */
 export function subteamPage(team: Team, page: Page) {
   const next = TEAMS[(TEAMS.indexOf(team) + 1) % TEAMS.length];
   const kind = team.committee ? 'committee' : 'subteam';
 
-  const photo = ({ src, alt, want }: Photo) => `<div class="photo">${src ? `<img src="${src}" alt="${alt ?? ''}" loading="lazy">` : `<span class="label">Photo to come: ${want[0].toLowerCase()}${want.slice(1)}</span>`}</div>`;
-  const leads = page.leads.length ? page.leads : [{ name: 'Name to come', role: 'Lead', photo: { want: 'the lead' } }];
+  const photo = ({ src, alt, want }: Photo, at = '') => `<div class="photo"${at && ` data-photo="${at}"`}>${src ? `<img src="${esc(src)}" alt="${esc(alt ?? '')}" loading="lazy">` : `<span class="label">Photo to come: ${want[0].toLowerCase()}${want.slice(1)}</span>`}</div>`;
   const friends = (page.friends ?? []).flatMap(({ team: id, text }, i) => {
     const other = TEAMS.find((t) => t.id === id);
     return other ? [{ other, how: text, i }] : [];
@@ -18,7 +18,7 @@ export function subteamPage(team: Team, page: Page) {
 
   return `
     <section class="top" aria-labelledby="name">
-      ${photo(page.photo)}
+      ${photo(page.photo, 'photo')}
       <h1 class="huge" id="name">${team.name}</h1>
       <p data-edit="blurb">${esc(team.blurb)}</p>
     </section>
@@ -35,11 +35,12 @@ export function subteamPage(team: Team, page: Page) {
     ${page.steps.length ? `
     <section class="steps on-paper" aria-labelledby="steps-title">
       <h2 class="huge" id="steps-title">How we work.</h2>
-      <ol>${page.steps.map((s, i) => `<li>${photo(s.photo)}<h3 data-edit="steps.${i}.title">${esc(s.title)}</h3><p data-edit="steps.${i}.text">${esc(s.text)}</p></li>`).join('')}</ol>
+      <ol>${page.steps.map((s, i) => `<li>${photo(s.photo, `steps.${i}.photo`)}<h3 data-edit="steps.${i}.title">${esc(s.title)}</h3><p data-edit="steps.${i}.text">${esc(s.text)}</p></li>`).join('')}</ol>
     </section>` : ''}
     <section class="people" aria-labelledby="people-title">
       <h2 class="huge" id="people-title">Who runs it.</h2>
-      <ul>${leads.map((l) => `<li>${photo(l.photo)}<p>${l.name}</p><p class="label">${l.role}</p></li>`).join('')}</ul>
+      <ul>${page.leads.map((l, i) => `<li>${photo(l.photo, `leads.${i}.photo`)}<p data-edit="leads.${i}.name">${esc(l.name)}</p><p class="label" data-edit="leads.${i}.role">${esc(l.role)}</p></li>`).join('')
+        || `<li>${photo({ want: 'the lead' })}<p>Name to come</p><p class="label">Lead</p></li>`}</ul>
       <p class="people__how" data-edit="organized">${esc(team.organized || '') || `To come from the lead: how the ${kind} splits up its work.`}</p>
     </section>
     ${friends.length ? `
