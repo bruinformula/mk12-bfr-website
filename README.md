@@ -54,6 +54,7 @@ This uploads the folder on your computer as it is, whichever branch you're on, s
 
 | Read this | For |
 | --- | --- |
+| `CONTRIBUTING.md` | How to make your first change |
 | `PRD.md` | The goal, the audience, and the facts we can prove |
 | `DESIGN_SYSTEM.md` | Visual rules, code structure, and where new photos, video and costs go |
 | `AGENTS.md` | Instructions for AI coding tools, and useful preview links |
