@@ -1,0 +1,142 @@
+import './base.css';
+import './admin.css';
+import { supabase } from './supabase';
+import { TEAMS } from './data-teams';
+import { homePage } from './admin-home';
+import { editing, pageEditor } from './admin-page';
+import { canEditAll, peoplePage } from './admin-people';
+
+interface Person { name: string; role: string; subteam: string | null }
+
+const main = document.querySelector('main')!;
+/** Whose page is showing. Undefined until we know who is signed in. */
+let shownFor: string | undefined;
+
+function button(label: string, onClick: () => void, className = 'key') {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = className;
+    el.textContent = label;
+    el.addEventListener('click', onClick);
+    return el;
+}
+
+function message(text: string, ...actions: HTMLElement[]) {
+    const box = document.createElement('div');
+    box.className = 'editor';
+    const p = document.createElement('p');
+    p.textContent = text;
+    box.append(p, ...actions);
+    main.replaceChildren(box);
+}
+
+async function signIn() {
+    const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${location.origin}/admin.html` },
+    });
+    if (error) message(error.message, button('Try again', signIn, 'go'));
+}
+
+const signOut = () => button('Sign out', () => {
+    if (!editing.unsaved || confirm('Sign out without saving your changes?')) {
+        supabase.auth.signOut();
+    }
+});
+
+async function showPerson(email: string) {
+    const { data, error } = await supabase
+        .from('people')
+        .select('name, role, subteam')
+        .eq('email', email)
+        .maybeSingle();
+    if (error) message(`Something went wrong: ${error.message}`, signOut());
+    else if (!data) {
+        message(`${email} doesn't have access yet. Ask a director to add you.`, signOut());
+    } else {
+        showEditor(data, email);
+    }
+}
+
+/** This only decides what to show. The database decides what can be published. */
+function showEditor(person: Person, email: string) {
+    const top = document.createElement('div');
+    top.className = 'admin__top';
+    const who = document.createElement('p');
+    who.className = 'label';
+    who.textContent = `Website editor: ${person.name}`;
+    top.append(who);
+    const own = TEAMS.find((t) => t.id === person.subteam);
+    if (canEditAll(person.role)) showAll(top, email);
+    else if (own) main.replaceChildren(top, pageEditor(own, email));
+    top.append(signOut());
+}
+
+/** Directors and committee heads get the list of pages, and the people. */
+function showAll(top: HTMLElement, email: string) {
+    const people = peoplePage(email);
+    /** The list or the page that's open */
+    let pages: HTMLElement;
+    let opened: string | null = null;
+
+    const tabs = ['Pages', 'People'].map((label, i) => button(label, () => openTab(i)));
+    top.append(...tabs);
+    function openTab(chosen: number) {
+        // Hiding a page keeps whatever is typed in it.
+        pages.hidden = chosen !== 0;
+        people.hidden = chosen !== 1;
+        tabs.forEach((tab, i) => {
+            tab.setAttribute('aria-pressed', String(i === chosen));
+        })
+    }
+
+    /** Shows what the address asks for: admin.html?page=software, or the list */
+    function show() {
+        const team = TEAMS.find((t) => t.id == new URLSearchParams(location.search).get('page'));
+        opened = team?.id ?? null;
+        editing.unsaved = false;
+        document.title = 'Editor | Bruin Formula Racing';
+        pages = team ? pageEditor(team, email, () => go('admin.html')) : homePage(email, (id) => go(`?page=${id}`));
+        main.replaceChildren(top, pages, people);
+        openTab(0);
+        window.scrollTo(0, 0);
+    }
+
+    function go(address: string) {
+        const left = opened;
+        history.pushState(null, '', address);
+        show();
+        // For the keyboard: on the page you came back from or the first button.
+        const next = pages.querySelector<HTMLElement>(`[href="?page=${left}"]`) ?? pages.querySelector('button');
+        next?.focus();
+    }
+
+    //browser's back and forward buttons
+    window.onpopstate = () => {
+        if (!editing.unsaved || confirm('Leave without saving your changes?')) show();
+        else history.pushState(null, '', `?page=${opened}`);
+    };
+    show();
+}
+
+window.addEventListener('beforeunload', (event) => {
+    if (editing.unsaved) event.preventDefault();
+});
+
+// Runs on load, after signing in or out, and on coming back to this tab.
+supabase.auth.onAuthStateChange((_event, session) => {
+    const email = session?.user.email ?? '';
+    // Coming back to the tab must not wipe out what someone is typing.
+    if (email === shownFor) return;
+    shownFor = email;
+    editing.unsaved = false;
+    window.onpopstate = null;
+    // Supabase can freeze if called again inside this callback, so wait.
+    if (session) setTimeout(() => showPerson(email.toLowerCase()), 0);
+    else {
+        message(
+        'Edit the Bruin Formula Racing website.',
+        button('Sign in with Google', signIn, 'go'),
+        );
+    }
+});

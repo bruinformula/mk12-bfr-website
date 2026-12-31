@@ -110,3 +110,5 @@
 @media (max-height: 339px) and (min-width: 701px) {
   .explore__words .huge { font-size: 1.0625rem; line-height: 1.4; letter-spacing: 0; max-width: 9em; }
 }
+
+.explore p { overflow-wrap: anywhere; }

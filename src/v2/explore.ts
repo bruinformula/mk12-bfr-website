@@ -2,7 +2,7 @@ import './base.css';
 import './explore.css';
 import { BASE_POSE, clamp01, mixPose, range, reducedMotion, smooth, type CarPose, type Zone } from './contract';
 import { FINISH } from './course';
-import { PARTS, TEAMS, pageOf, type Team } from './data-teams';
+import { PARTS, TEAMS, esc, pageOf, type Team } from './data-teams';
 import { slider } from './marker';
 import { watchPinch } from './pinch';
 import { mountFooter } from './sections/footer';
@@ -220,7 +220,7 @@ const slide = slider(list, list.querySelector<HTMLElement>('.marker')!);
 function say() {
   words.innerHTML = team
     ? `<h1 class="huge">${team.name}</h1>
-       <div><p>${team.blurb}</p>${team.makes ? `<p class="label">${team.makes}</p>` : ''}<p><a class="plain" href="${pageOf(team)}">More about ${team.name}</a></p></div>`
+       <div><p>${esc(team.blurb)}</p>${team.makes ? `<p class="label">${esc(team.makes)}</p>` : ''}<p><a class="plain" href="${pageOf(team)}">More about ${team.name}</a></p></div>`
     : `<h1 class="huge">Every part has a team.</h1>
        <div><p>Students design and build this car in ${TEAMS.filter((t) => !t.committee).length} subteams. Pick one to see what it makes.</p></div>`;
 }

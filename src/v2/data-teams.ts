@@ -7,6 +7,8 @@ export interface Team {
   blurb: string;
   /** What it makes. */
   makes: string;
+  /** How it splits up its work, comes from the db */
+  organized?:string;
   /** Parts that light up. Leave out to light the whole car. */
   zones?: Zone[];
   /** Fades the bodywork back, for parts that sit under it. */
@@ -38,6 +40,20 @@ export const TEAMS: Team[] = [
   { id: 'marketing', name: 'Marketing', blurb: 'Decides how the team looks to everyone else, from the car’s livery to Instagram.', makes: 'Livery, merch and social media', zones: ['body'], view: { az: 312, el: 14, width: 4.2, target: [0.16, 0.42, 0] }, committee: true },
   { id: 'edi', name: 'EDI', blurb: 'Equity, diversity and inclusion. A short description is coming from the team.', makes: '', view: { az: 90, el: 8, width: 4.3, target: [0.12, 0.42, 0] }, committee: true },
 ];
+
+// what leads wrote in the editor replaces the text above
+for (const { id, content } of __SUBTEAMS__) {
+  const team = TEAMS.find((t) => t.id === id);
+  const { blurb, makes, organized } = content;
+  if (team) Object.assign(team, { blurb, makes, organized });
+}
+
+/** Makes text safe inside HTML, so nobody's code can run as code */
+export const esc = (text: string) => text
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
 
 /** What a part is called when you point at it, and whose it is. */
 export const PARTS: Record<Zone, { part: string; team: string }> = {

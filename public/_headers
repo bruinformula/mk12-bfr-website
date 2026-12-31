@@ -1,3 +1,7 @@
 # File names in /assets change whenever their contents do, so browsers can keep them.
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Every photo from the editor gets its own name too.
+/photos/*
+  Cache-Control: public, max-age=31536000, immutable

@@ -15,6 +15,8 @@ npm run dev
 
 Open the address it prints, usually http://localhost:5173. The page updates when you save a file.
 
+To run `npm run build` too, ask a maintainer for the two values in the [README](README.md#run-it).
+
 If you can't push a branch, ask a maintainer to add you to the repo, or work from a fork.
 
 ## Make a change
@@ -52,7 +54,8 @@ Nobody can push to `main`. Every change goes through a pull request.
 
 | You want to | Look at |
 | --- | --- |
-| Change words or add photos | The `src/v2/data-*.ts` files |
+| Change a subteam's words, photos or people | The editor at `/admin.html`, not the code. Ask a director for access |
+| Change other words or photos | The `src/v2/data-*.ts` files |
 | Work on a page | Its `.html` file, then the script it loads from `src/v2/` |
 | Work on the 3D car | `src/v2/car.ts` and `src/v2/stage.ts`. This is the hardest part, so save it for later |
 

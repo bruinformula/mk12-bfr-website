@@ -129,7 +129,7 @@ The same car in the same pose doing the same trick gets old. Each page gives it 
 
 ## Car page
 
-`car.html`, `src/v2/explore.ts` and `.css`. Subteams, their words and their camera views are in `data-teams.ts`.
+`car.html`, `src/v2/explore.ts` and `.css`. Subteams and their camera views are in `data-teams.ts`. Their words come from the editor.
 
 - Picking a subteam lights its parts and fades the rest to gray lines. `focus` in `CarPose` does this, by zone. `zoneOf()` in `stage.ts` says which part is in which zone.
 - **Switches:** Bodywork, Wiring, Wind tunnel, Track, Drive, Taken apart. They combine, except that a car in pieces can't do the rest. Each effect eases toward its own target every frame (`aims` in `explore.ts`), so any switch can change its mind halfway. Drive is hidden with reduced motion, and the wind and pulses hold still.
@@ -158,18 +158,31 @@ Patterns we decided against: cards (a line and space already group things, and b
 
 ## Subteams list
 
-`subteams.html`, `src/v2/subteams.ts` and `.css`. The plain way in: one row per subteam with its name, what it does and what it makes. The whole row is the link, and one block slides to the row you point at. No 3D car, so nobody has to work a model to find a subteam. Words come from `data-teams.ts`.
+`subteams.html`, `src/v2/subteams.ts` and `.css`. The plain way in: one row per subteam with its name, what it does and what it makes. The whole row is the link, and one block slides to the row you point at. No 3D car, so nobody has to work a model to find a subteam. Words come from the editor.
 
 ## Subteam pages
 
 `subteam.html?team=chassis`, `src/v2/subteam.ts` and `.css`. One template for all 14. An address it doesn't know goes to the Subteams list.
 
-- Words and photos are in `data-subteams.ts`. Names, blurbs and camera views are shared with the Car page, in `data-teams.ts`.
+- Words, photos and people come from the editor. What's published replaces the words in `data-subteams.ts` and `data-teams.ts`, so changing those files doesn't change the page. Names and camera views are still in `data-teams.ts`.
+- `subteam-page.ts` is the page's HTML. The public page and the editor both use it.
 - Photos lead. The car appears once, small, with the subteam's parts lit, and links to the Car page.
-- To add a photo, give it `src` and `alt`. Until then the gray box says what to photograph.
-- To add leads, fill `leads`. The page shows one open spot until then.
-- `TOGETHER` lists who works with whom. Each line shows on both subteams' pages.
+- Until a frame has a photo, the gray box says what to photograph. That line is `want` in `data-subteams.ts`. A photo can have empty space around it, where the page shows through.
+- The page shows one open spot until someone is added under "Who runs it".
+- Who works with whom belongs to each page. Changing a line on one subteam's page doesn't change the other's.
 - A section with nothing in it doesn't show.
+
+## The editor
+
+`admin.html`. It changes what a subteam page says and shows, never how it looks. New layouts and sections go in the code.
+
+- `admin.ts` handles signing in and what each person sees. `admin-home.ts` is the list of pages, `admin-people.ts` the list of people, `admin-page.ts` the editor and `admin-photo.ts` the crop popup.
+- The page being edited is the real one, in a frame. `data-edit` and `data-photo` in `subteam-page.ts` mark what can change. `editing.css` is loaded only inside that frame.
+- What someone sees in the editor is only for convenience. The database decides what they can do, so a new permission always needs a rule in `supabase/migrations/`.
+- Limits, such as 200 characters for a description, are in `FIELDS` in `admin-page.ts` and in the newest migration that has `page_fits`. Change both together, and check that the longest text still fits the page.
+- Text from the database is never trusted. Put it through `esc()` before it goes into HTML.
+- Screens cut the main photo very differently, from wide on a computer to tall on a phone. `safe` in `admin-photo.ts` is the part they all show. Measure it again if a photo frame changes shape.
+- `vite.config.ts` reads the published words and copies the published photos when the site builds. If the database can't be reached, the build stops and the live site stays as it is.
 
 ## The Gallery page
 
@@ -273,7 +286,7 @@ Work on sections alone with `/?only=design,build`.
 | Whole-team photo | `src` and `alt` in `FINALE`, `students.ts`. Crops to fill the screen, so use a horizontal one |
 | Gallery photos | `src`, `alt`, `w` and `h` in `data-gallery.ts`. Any shape. About 40 keeps the repeats from showing |
 | Team logo | `src/v2/bfr-logo.svg`, traced from a 172-pixel picture. Swap in the original file if the team has one, and update `public/favicon.svg` to match. It takes the text color around it, so it can be white or black |
-| Subteam photos, leads and how they split up work | `data-subteams.ts` |
+| Subteam words, photos and leads | The editor, at `/admin.html` |
 | Sponsor logos | `logo` in `data-sponsors.ts` |
 
 ## Scroll

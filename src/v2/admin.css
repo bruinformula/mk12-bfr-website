@@ -1,0 +1,134 @@
+.editor {
+    display: grid;
+    gap: 1.75rem;
+    justify-items: start;
+    max-width: 44rem;
+    padding: var(--edge);
+}
+.editor__top, .editor__save {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1.5rem;
+}
+.editor__top { justify-content: space-between; width: 100%; }
+.editor label {
+    display: grid;
+    gap: 0.5rem;
+    width: 100%;
+    font-size: var(--label);
+    font-weight: 500;
+}
+.editor :is(input, textarea, select) {
+    width: 100%;
+    min-height: 44px;
+    padding: 0.5rem 0;
+    border: 0;
+    border-bottom: 1px solid var(--ink);
+    border-radius: 0;
+    background: var(--ground);
+    color: inherit;
+    font: inherit;
+    font-size: var(--reading);
+    font-weight: 400;
+}
+.editor textarea { resize: vertical; }
+.editor .go {
+    min-height: 44px;
+    border: 0;
+    font: inherit;
+    font-weight: 650;
+}
+.editor .go:disabled { cursor: default; opacity: 0.45; }
+
+/* The editor fills the window: its bars, and the real page in a frame between them. */
+main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+.admin__top, .desk__bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 1.5rem;
+    padding: 0.5rem var(--edge);
+}
+.admin__top .key:last-child { margin-left: auto; }
+.admin__top .key, .desk .key, .desk .go { min-height: 44px; }
+.desk { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.desk + .editor { width: 100%; overflow: auto; }
+.desk__title { font-weight: 600; }
+.desk__bar > .key:first-child { margin-left: -0.75rem; }
+.desk__bar a { margin-left: auto; }
+.desk__page { flex: 1; min-height: 0; margin: 0 var(--edge); border: 1px solid #7d7d7d; }
+.desk iframe { display: block; width: 100%; height: 100%; border: 0; }
+.desk__views { display: flex; flex-wrap: wrap; gap: 0.25rem; margin-left: -0.75rem; }
+/* The window's full width, so the page is laid out as it will be on this device */
+.desk__page.is-preview { margin: 0; border-inline: 0; }
+.desk__drafts { max-height: 45%; overflow: auto; padding: 1rem var(--edge) 0; }
+.desk__drafts li div { flex: none; }
+.desk [role=status] { flex: 1 1 12rem; }
+.desk .go { border: 0; font: inherit; font-weight: 650; }
+.desk .go:disabled { cursor: default; opacity: 0.45; }
+@media (max-width: 700px) {
+    .admin__top, .desk__bar, .desk__drafts { padding-inline: 0.75rem; }
+    .desk__bar a { margin-left: 0; }
+    .desk__page { margin: 0; border-inline: 0; }
+}
+.editor h2 { font-size: var(--reading); font-weight: 600; }
+.who { width: 100%; }
+.who li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid #7d7d7d;
+}
+.who div { min-width: 0; overflow-wrap: anywhere; }
+.who .key { min-height: 44px; flex: none; }
+.who .plain { flex: none; padding: 0.7rem 0; font-weight: 600; }
+.who .plain + .label { text-align: right; }
+.who__add {
+    display: grid;
+    gap: 1.75rem;
+    width: 100%;
+    margin-top: 1.5rem;
+}
+
+/* The popup for cropping a photo. */
+.crop {
+    width: min(44rem, 100vw - 2rem);
+    max-height: calc(100dvh - 2rem);
+    margin: auto;
+    padding: 1.5rem;
+    border: 1px solid #7d7d7d;
+    background: #000;
+    color: #fff;
+}
+.crop::backdrop { background: rgb(0 0 0 / 0.75); }
+.crop form { display: grid; gap: 1rem; }
+.crop h2 { font-size: var(--reading); font-weight: 600; }
+.crop__frame {
+    position: relative;
+    justify-self: center;
+    width: min(100%, 50dvh * var(--ratio));
+    aspect-ratio: var(--ratio);
+    overflow: hidden;
+    /* The usual checks for see-through. */
+    background: repeating-conic-gradient(#2b2b2b 0 25%, #454545 0 50%) 0 0 / 20px 20px;
+    cursor: grab;
+    touch-action: none;
+}
+.crop__frame.is-held { cursor: grabbing; }
+.crop__frame img { position: absolute; max-width: none; pointer-events: none; user-select: none; }
+/* Everything outside the part that always shows is dimmed. */
+.crop__frame i { position: absolute; inset: 0; margin: auto; outline: 1px solid #fff; box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.5); pointer-events: none; }
+.crop label { display: grid; gap: 0.5rem; font-size: var(--label); font-weight: 500; }
+.crop__zoom { display: flex; flex-wrap: wrap; align-items: end; gap: 0.5rem 1rem; }
+.crop__zoom label { flex: 1 1 12rem; }
+.crop__zoom .key { min-height: 44px; }
+.crop [type=range] { width: 100%; min-height: 44px; accent-color: #fff; }
+.crop textarea { padding: 0.5rem 0; border: 0; border-bottom: 1px solid #fff; border-radius: 0; background: #000; color: inherit; font: inherit; font-size: var(--reading); font-weight: 400; resize: vertical; }
+.crop__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; }
+.crop__end [role=status] { flex: 1 1 12rem; }
+.crop__end button { min-height: 44px; }
+.crop .go { border: 0; font: inherit; font-weight: 650; }
+.crop .go:disabled { cursor: default; opacity: 0.45; }

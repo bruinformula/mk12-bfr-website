@@ -21,8 +21,8 @@ export interface Page {
   steps: { title: string; text: string; photo: Photo }[];
   /** Leave empty until the names are in: the page shows one open spot. */
   leads: Lead[];
-  /** How it splits up its work, in a sentence or two. Leave out until the lead sends it. */
-  organized?: string;
+  /** Who it works with and how */
+  friends?: { team: string; text: string }[];
 }
 
 const want = (text: string): Photo => ({ want: text });
@@ -227,3 +227,40 @@ export const TOGETHER: [string, string, string][] = [
   ['data-acquisition', 'vehicle-dynamics', 'The data shows whether the car handles as planned.'],
   ['business', 'marketing', 'Business finds the sponsors. Marketing shows them off.'],
 ];
+
+type Content = (typeof __SUBTEAMS__)[number]['content'];
+
+/** Where the editor keeps photos. Drafts can have photos that the site doesn't have yet. */
+const BUCKET = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/photos/`;
+/** The built site has its own copy of every published photo. See vite.config.ts. */
+const COPIES = import.meta.env.PROD ? '/photos/' : BUCKET;
+
+/** What a lead wrote, in place of the words, photos and people in the code. The editor uses it too. */
+export function withContent(page: Page, content: Content, folder = BUCKET): Page {
+  const photo = (saved: Content['photo'], frame: Photo): Photo => (saved
+    ? { ...frame, src: folder + saved.src, alt: saved.alt }
+    : { want: frame.want });
+  return {
+    photo: photo(content.photo, page.photo),
+    parts: content.parts.map(({ name, text }) => [name, text]),
+    steps: content.steps.map((s, i) => ({
+      title: s.title,
+      text: s.text,
+      photo: photo(s.photo, page.steps[i]?.photo ?? want('This step')),
+    })),
+    leads: content.leads?.map((l) => ({ name: l.name, role: l.role, photo: photo(l.photo, want('This person')) })) ?? page.leads,
+    friends: content.friends,
+  };
+}
+
+// What leads published replaces what's above.
+for (const [id, page] of Object.entries(PAGES)) {
+  const content = __SUBTEAMS__.find((row) => row.id === id)?.content;
+  if (content) Object.assign(page, withContent(page, content, COPIES));
+  else {
+    page.friends = TOGETHER.flatMap(([a, b, text]) => {
+      if (a === id) return [{ team: b, text }];
+      return b === id ? [{ team: a, text }] : [];
+    });
+  }
+}
