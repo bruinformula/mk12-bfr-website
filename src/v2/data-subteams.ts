@@ -230,13 +230,15 @@ export const TOGETHER: [string, string, string][] = [
 
 type Content = (typeof __SUBTEAMS__)[number]['content'];
 
-/** Where a photo from the editor is kept. */
-const photoUrl = (src: string) => `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/photos/${src}`;
+/** Where the editor keeps photos. Drafts can have photos that the site doesn't have yet. */
+const BUCKET = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/photos/`;
+/** The built site has its own copy of every published photo. See vite.config.ts. */
+const COPIES = import.meta.env.PROD ? '/photos/' : BUCKET;
 
 /** What a lead wrote, in place of the words, photos and people in the code. The editor uses it too. */
-export function withContent(page: Page, content: Content): Page {
+export function withContent(page: Page, content: Content, folder = BUCKET): Page {
   const photo = (saved: Content['photo'], frame: Photo): Photo => (saved
-    ? { ...frame, src: photoUrl(saved.src), alt: saved.alt }
+    ? { ...frame, src: folder + saved.src, alt: saved.alt }
     : { want: frame.want });
   return {
     photo: photo(content.photo, page.photo),
@@ -254,7 +256,7 @@ export function withContent(page: Page, content: Content): Page {
 // What leads published replaces what's above.
 for (const [id, page] of Object.entries(PAGES)) {
   const content = __SUBTEAMS__.find((row) => row.id === id)?.content;
-  if (content) Object.assign(page, withContent(page, content));
+  if (content) Object.assign(page, withContent(page, content, COPIES));
   else {
     page.friends = TOGETHER.flatMap(([a, b, text]) => {
       if (a === id) return [{ team: b, text }];
