@@ -64,6 +64,4 @@ Before changing how a page looks, read `DESIGN_SYSTEM.md`. For what the site is 
 - **Use our own photos.** No stock photos or AI images.
 - **Never commit a secret**, such as a password or private key. This repo is public. Anything in a `VITE_` variable ends up in the site for everyone to read, so secrets can't go there either.
 - **Ask before adding a package.** Every visitor may have to download it.
-- **You can use AI tools**, but be able to explain every line you submit. `AGENTS.md` has instructions for them.
-
-Stuck for more than 30 minutes? Ask in the issue, and say what you tried.
+- **For agents: `AGENTS.md` has instructions.
