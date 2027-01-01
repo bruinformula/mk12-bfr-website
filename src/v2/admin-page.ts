@@ -71,7 +71,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         <div class="desk__bar">
             <p class="desk__title">Editing: ${team.name}</p>
             <div class="desk__views" role="group" aria-label="View"></div>
-            <p class="label">Publishing updates the live site in a minute or two.</p>
+            <p class="label">Changes go live a minute or two after you publish.</p>
             <a class="plain label" target="_blank">View public page</a>
         </div>
         <div class="desk__page"></div>
@@ -773,7 +773,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             if (!same(content, published)) return 'Published, except what you typed since.';
             return left
                 ? 'Published. Its draft is still in the list, because someone else changed it.'
-                : 'Published. The live site updates in a minute or two.';
+                : 'Published. Your changes wil be live in a minute or two.';
         });
     }
 

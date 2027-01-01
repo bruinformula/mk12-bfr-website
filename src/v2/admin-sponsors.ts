@@ -18,7 +18,7 @@ export function sponsorsEditor(leave: () => void) {
         <div class="desk__bar">
             <p class="desk__title">Editing: Sponsors</p>
             <div class="desk__views" role="group" aria-label="View"></div>
-            <p class="label">Publishing updates the live site in a minute or two.</p>
+            <p class="label">Changes go live a minute or two after you publish.</p>
             <a class="plain label" href="sponsors.html" target="_blank">View public page</a>
         </div>
         <div class="desk__page"><div class="editor backing"></div><iframe title="Preview of the Sponsors page" hidden></iframe></div>
@@ -314,7 +314,7 @@ export function sponsorsEditor(leave: () => void) {
         version = data;
         published = sent;
         return same(content, sent)
-            ? 'Published. The live site updates in a minute or two.'
+            ? 'Published. Your chagnes will be live in a minute or two.'
             : 'Published, except what you changed since.';
     }
 
