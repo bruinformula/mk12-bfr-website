@@ -314,7 +314,7 @@ export function sponsorsEditor(leave: () => void) {
         version = data;
         published = sent;
         return same(content, sent)
-            ? 'Published. Your chagnes will be live in a minute or two.'
+            ? 'Published. Your changes will be live in a minute or two.'
             : 'Published, except what you changed since.';
     }
 

@@ -773,7 +773,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             if (!same(content, published)) return 'Published, except what you typed since.';
             return left
                 ? 'Published. Its draft is still in the list, because someone else changed it.'
-                : 'Published. Your changes wil be live in a minute or two.';
+                : 'Published. Your changes will be live in a minute or two.';
         });
     }
 
