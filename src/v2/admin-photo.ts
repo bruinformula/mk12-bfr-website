@@ -290,7 +290,7 @@ async function cropper(dialog: HTMLElement, { ratio, width, safe }: Shape, addre
 }
 
 /** Every photo gets a new random name, because drafts and older versions may still use the last one. */
-async function upload(folder: string, photo: Blob) {
+export async function upload(folder: string, photo: Blob) {
     const ending = { 'image/webp': 'webp', 'image/png': 'png' }[photo.type] ?? 'jpg';
     const path = `${folder}/${crypto.randomUUID()}.${ending}`;
     const { error } = await supabase.storage.from('photos').upload(path, photo, {

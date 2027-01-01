@@ -130,9 +130,32 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .crop__zoom label { flex: 1 1 12rem; }
 .crop__zoom .key { min-height: 44px; }
 .crop [type=range] { width: 100%; min-height: 44px; accent-color: #fff; }
-.crop textarea { padding: 0.5rem 0; border: 0; border-bottom: 1px solid #fff; border-radius: 0; background: #000; color: inherit; font: inherit; font-size: var(--reading); font-weight: 400; resize: vertical; }
+.crop :is(textarea, select, [type=text]) { padding: 0.5rem 0; border: 0; border-bottom: 1px solid #fff; border-radius: 0; background: #000; color: inherit; font: inherit; font-size: var(--reading); font-weight: 400; resize: vertical; }
 .crop__end { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0.5rem 1rem; }
 .crop__end [role=status] { flex: 1 1 12rem; }
 .crop__end button { min-height: 44px; }
 .crop .go { border: 0; font: inherit; font-weight: 650; }
 .crop .go:disabled { cursor: default; opacity: 0.45; }
+
+
+/* The sponsor list. Logos sit on white, as on the public page. */
+.desk__page > .backing { height: 100%; max-width: none; overflow: auto; align-content: start; }
+.desk__page > [hidden] { display: none; }
+.backing > ul { max-width: 72rem; }
+.backing > label { max-width: 44rem; }
+.backing > .key { min-height: 44px; margin: -1rem 0 1rem -0.75rem; }
+.logo { display: grid; place-items: center; height: 11rem; padding: 1.5rem; background: #fff; color: #000; }
+.logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.logo [hidden] { display: none; }
+.who .logo--small { flex: none; width: 7rem; height: 4rem; padding: 0.5rem; }
+.who .backing__words { flex: 1; }
+.backing__keys { display: flex; flex: none; flex-wrap: wrap; }
+.backing__keys .key:disabled { opacity: 0.45; }
+.logo__choose { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.logo__choose .key { min-height: 44px; margin-left: -0.75rem; }
+.logo__choose p { flex: 1 1 14rem; }
+.crop :is(select, [type=text]) { width: 100%; min-height: 44px; }
+@media (max-width: 900px) {
+    .backing li { flex-wrap: wrap; }
+    .backing__keys { flex-basis: 100%; margin-left: -0.75rem; }
+}
