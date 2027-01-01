@@ -55,6 +55,7 @@ Nobody can push to `main`. Every change goes through a pull request.
 | You want to | Look at |
 | --- | --- |
 | Change a subteam's words, photos or people | The editor at `/admin.html`, not the code. Ask a director for access |
+| Add or change a sponsor | The same editor, under Sponsors |
 | Change other words or photos | The `src/v2/data-*.ts` files |
 | Work on a page | Its `.html` file, then the script it loads from `src/v2/` |
 | Work on the 3D car | `src/v2/car.ts` and `src/v2/stage.ts`. This is the hardest part, so save it for later |

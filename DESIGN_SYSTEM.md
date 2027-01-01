@@ -123,9 +123,11 @@ The same car in the same pose doing the same trick gets old. Each page gives it 
 - Every logo in a tier covers about the same area, so a wide logo doesn't beat a tall one.
 - The header scrolls away here, so it never sits over logos.
 - "Your name here" sets whatever a company types in huge type. The link under it opens the Sponsor us page with that name on the car.
-- Sponsors live in `data-sponsors.ts`. Move a line between lists to change its tier.
+- Sponsors come from the editor, at `/admin.html`. `data-sponsors.ts` is only the list shown without the database, so changing it doesn't change the site.
+- `sponsor-lineup.ts` is the poster's HTML. The public page and the editor's preview both use it.
 - **The tiers are stand-ins** until the team says who belongs where.
-- Logos are in `public/logos/`, copied from bruinformula.com, trimmed to the artwork and saved as WebP, 640px wide (1100px for the top tier). To replace one, prefer an SVG, and set `w` and `h` to its shape. Worth asking for better files: Continental, JLCCNC, Associated Gear and UCLA Samueli have a solid box behind them, and The Sensor Connection, Hawkeye and Precision Industrial are very small.
+- The editor cuts the empty space off a logo and saves it up to 1100px. It turns down white logos, which wouldn't show on the white page.
+- The first logos are in `public/logos/`, copied from bruinformula.com, trimmed to the artwork and saved as WebP, 640px wide (1100px for the top tier). The published list still points at these files, so don't rename or delete them. To replace one, upload a new one in the editor, as an SVG if you can. Worth asking for better files: Continental, JLCCNC, Associated Gear and UCLA Samueli have a solid box behind them, and The Sensor Connection, Hawkeye and Precision Industrial are very small.
 
 ## Car page
 
@@ -174,10 +176,11 @@ Patterns we decided against: cards (a line and space already group things, and b
 
 ## The editor
 
-`admin.html`. It changes what a subteam page says and shows, never how it looks. New layouts and sections go in the code.
+`admin.html`. It changes what a subteam page or the sponsors page says and shows, never how it looks. New layouts and sections go in the code.
 
-- `admin.ts` handles signing in and what each person sees. `admin-home.ts` is the list of pages, `admin-people.ts` the list of people, `admin-page.ts` the editor and `admin-photo.ts` the crop popup.
+- `admin.ts` handles signing in and what each person sees. `admin-home.ts` is the list of pages, `admin-people.ts` the list of people, `admin-page.ts` the subteam editor and `admin-photo.ts` the crop popup. `admin-sponsors.ts` is the sponsor list and `admin-logo.ts` its popup. The sponsor list has no drafts.
 - The page being edited is the real one, in a frame. `data-edit` and `data-photo` in `subteam-page.ts` mark what can change. `editing.css` is loaded only inside that frame.
+- **Undo and redo** are in `admin-undo.ts`, and both editors use them. Each action is one step, and typing in one place counts as one until a pause of a second. Anything new that changes the content has to go through `change()`, or undo will miss it. The history lasts until the page is reloaded or another draft is opened. Undo never publishes: after publishing, it only makes an unpublished change. Cmd+Z uses this history too, except in popups, where the browser's own undo works.
 - What someone sees in the editor is only for convenience. The database decides what they can do, so a new permission always needs a rule in `supabase/migrations/`.
 - Limits, such as 200 characters for a description, are in `FIELDS` in `admin-page.ts` and in the newest migration that has `page_fits`. Change both together, and check that the longest text still fits the page.
 - Text from the database is never trusted. Put it through `esc()` before it goes into HTML.
@@ -287,7 +290,7 @@ Work on sections alone with `/?only=design,build`.
 | Gallery photos | `src`, `alt`, `w` and `h` in `data-gallery.ts`. Any shape. About 40 keeps the repeats from showing |
 | Team logo | `src/v2/bfr-logo.svg`, traced from a 172-pixel picture. Swap in the original file if the team has one, and update `public/favicon.svg` to match. It takes the text color around it, so it can be white or black |
 | Subteam words, photos and leads | The editor, at `/admin.html` |
-| Sponsor logos | `logo` in `data-sponsors.ts` |
+| Sponsor logos | The editor, at `/admin.html` |
 
 ## Scroll
 
