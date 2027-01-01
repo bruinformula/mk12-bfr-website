@@ -3,36 +3,17 @@ import './sponsors.css';
 import { mountHeader } from './sections/header';
 import { followEdges } from './edges';
 import { mountFooter } from './sections/footer';
-import { DONORS, HEADLINERS, SECOND, THIRD, type Sponsor } from './data-sponsors';
+import { SPONSORS } from './data-sponsors';
+import { esc } from './esc';
+import { everyone, lineup as poster } from './sponsor-lineup';
 
-const ALL = [...HEADLINERS, ...SECOND, ...THIRD];
-const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const ALL = everyone(SPONSORS);
 
 mountHeader(document.querySelector('header')!, '/');
 
-/** Wide logos get more width and tall ones more height, so each covers about the same area. */
-const picture = ({ name, logo }: Sponsor) =>
-  `<img src="${logo.src}" width="${logo.w}" height="${logo.h}" alt="${esc(name)}" style="--shape: ${Math.sqrt(logo.w / logo.h).toFixed(3)}" />`;
-
-const tier = (sponsors: Sponsor[], name: string) => `
-  <ul class="tier tier--${name}">
-    ${sponsors.map((s) => {
-      const i = ALL.indexOf(s);
-      return `<li>${s.href
-        ? `<a data-i="${i}" href="${s.href}" target="_blank" rel="noopener"${s.about ? ` aria-description="${esc(s.about)}"` : ''}>${picture(s)}</a>`
-        : `<span data-i="${i}">${picture(s)}</span>`}</li>`;
-    }).join('')}
-  </ul>`;
-
 const main = document.querySelector('main')!;
 main.innerHTML = `
-  <section class="lineup" aria-labelledby="lineup-title">
-    <h1 id="lineup-title">Bruin Formula Racing is built with help from</h1>
-    ${tier(HEADLINERS, 'first')}
-    ${tier(SECOND, 'second')}
-    ${tier(THIRD, 'third')}
-    <p class="donors">and ${DONORS.slice(0, -1).join(', ')} and the ${DONORS[DONORS.length - 1]}</p>
-    <div class="about" aria-hidden="true"></div>
+  <section class="lineup" aria-labelledby="lineup-title">${poster(SPONSORS)}
   </section>
   <section class="yours" aria-labelledby="yours-label">
     <label id="yours-label" for="yours">Next on the list</label>
@@ -61,7 +42,7 @@ function show(i: number) {
   const site = s.href ? new URL(s.href).hostname.replace(/^www\./, '') : '';
   about.innerHTML = `
     <p><strong>${esc(s.name)}</strong>${s.about ? ` ${esc(s.about)}` : ''}</p>
-    ${site ? `<a class="plain" href="${s.href}" target="_blank" rel="noopener" tabindex="-1">${site}</a>` : ''}`;
+    ${site ? `<a class="plain" href="${esc(s.href!)}" target="_blank" rel="noopener" tabindex="-1">${site}</a>` : ''}`;
 }
 show(-1);
 

@@ -13,15 +13,19 @@ export interface Logo {
   h: number;
 }
 
-// Names, links, logos and order come from bruinformula.com/sponsors, December 2026.
-// STAND-IN: the team has not said who belongs in which tier. Move a line to change its size on the poster.
+/** The poster, from the biggest logos to the smallest. The editor saves exactly this. */
+export interface SponsorList { first: Sponsor[]; second: Sponsor[]; third: Sponsor[]; donors: string[] }
 
-export const HEADLINERS: Sponsor[] = [
+// Names, links, logos and order come from bruinformula.com/sponsors, December 2026.
+// The list published in the editor replaces this one, so changing it here doesn't change the site.
+// It shows only without the database. STAND-IN: the team has not said who belongs in which tier.
+
+const HEADLINERS: Sponsor[] = [
   { name: 'Rivian', logo: { src: '/logos/rivian.webp', w: 3680, h: 772 }, href: 'https://rivian.com/', about: 'Makes electric adventure vehicles.' },
   { name: 'Northrop Grumman', logo: { src: '/logos/northrop-grumman.webp', w: 1364, h: 320 }, href: 'https://www.northropgrumman.com/', about: 'Works on hard problems in space, aeronautics, defense and cyberspace.' },
 ];
 
-export const SECOND: Sponsor[] = [
+const SECOND: Sponsor[] = [
   { name: 'Arnaco Industrial Coatings', logo: { src: '/logos/arnaco-industrial-coatings.webp', w: 328, h: 151 }, href: 'https://aicindustrialcoatings.com/', about: 'Powder coats metal, from car parts to patio furniture.' },
   { name: 'The Green Initiative Fund at UCLA', logo: { src: '/logos/the-green-initiative-fund-at-ucla.webp', w: 1023, h: 425 }, href: 'https://www.tgif.ucla.edu/', about: 'Funds sustainability projects at UCLA.' },
   { name: 'UCLA Architecture & Urban Design', logo: { src: '/logos/ucla-architecture-and-urban-design.webp', w: 1544, h: 452 }, href: 'https://www.aud.ucla.edu/', about: 'Teaches and studies architecture, from affordable housing to climate adaptation.' },
@@ -42,7 +46,7 @@ export const SECOND: Sponsor[] = [
   { name: 'Tesla', logo: { src: '/logos/tesla.webp', w: 420, h: 546 }, href: 'https://www.tesla.com/', about: 'Makes electric cars and solar energy products.' },
 ];
 
-export const THIRD: Sponsor[] = [
+const THIRD: Sponsor[] = [
   { name: 'Going Rapid', logo: { src: '/logos/going-rapid.webp', w: 627, h: 100 }, href: 'https://grprototypes.com/' },
   { name: 'RapidHarness', logo: { src: '/logos/rapidharness.webp', w: 2945, h: 460 }, href: 'https://rapidharness.com/' },
   { name: 'Nominal', logo: { src: '/logos/nominal.webp', w: 1924, h: 286 } }, // bruinformula.com has no link for this one.
@@ -80,7 +84,24 @@ export const THIRD: Sponsor[] = [
   { name: 'UCLA Samueli School of Engineering', logo: { src: '/logos/ucla-samueli-school-of-engineering.webp', w: 929, h: 180 }, href: 'https://samueli.ucla.edu/' },
 ];
 
-export const DONORS = [
+const DONORS = [
   'Jay LeBoff', 'Lori Janssen', 'Noah Truong', 'Jonathan Huang', 'Armaan Chopra',
-  'The Kasmalkar Family', 'The Venkitesh Family', 'The Yang Family', 'Joseph Beggs Foundation for Kinematics',
+  'The Kasmalkar Family', 'The Venkitesh Family', 'The Yang Family', 'the Joseph Beggs Foundation for Kinematics',
 ];
+
+/** Where the editor keeps the logos it uploads. */
+export const BUCKET = `${import.meta.env.VITE_SUPABASE_URL}/storage/v1/object/public/photos/`;
+/** The built site has its own copy of every published logo. See vite.config.ts. */
+const COPIES = import.meta.env.PROD ? '/photos/' : BUCKET;
+
+/** Logos in public/logos/ start with a slash. Uploaded ones don't, and are in `folder`. */
+export function withLogos(list: SponsorList, folder: string): SponsorList {
+  const full = (sponsors: Sponsor[]) => sponsors.map((s) => (s.logo.src.startsWith('/')
+    ? s
+    : { ...s, logo: { ...s.logo, src: folder + s.logo.src } }));
+  return { ...list, first: full(list.first), second: full(list.second), third: full(list.third) };
+}
+
+export const SPONSORS: SponsorList = __SPONSORS__
+  ? withLogos(__SPONSORS__, COPIES)
+  : { first: HEADLINERS, second: SECOND, third: THIRD, donors: DONORS };

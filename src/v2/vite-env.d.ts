@@ -14,3 +14,6 @@ declare const __SUBTEAMS__: {
         friends: { team: string; text: string }[];
     };
 }[];
+
+/** The sponsor list from the database. Empty when it isn't there, and then data-sponsors.ts is used. */
+declare const __SPONSORS__: import('./data-sponsors').SponsorList | null;
