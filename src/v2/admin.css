@@ -71,6 +71,10 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
     .admin__top, .desk__bar, .desk__drafts { padding-inline: 0.75rem; }
     .desk__bar a { margin-left: 0; }
     .desk__page { margin: 0; border-inline: 0; }
+    /* A line of its own, so Undo and Redo stay side by side. */
+    .desk [role=status] { flex-basis: 100%; }
+    .desk__bar:last-child { column-gap: 0.25rem; }
+    .desk__bar:last-child > .key:first-of-type { margin-left: -0.75rem; }
 }
 .editor h2 { font-size: var(--reading); font-weight: 600; }
 .who { width: 100%; }
