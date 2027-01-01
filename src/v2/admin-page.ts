@@ -671,7 +671,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             event.stopPropagation();
         }, true);
 
-        // The public page's own shortcuts, like the hidden arcade, stay off here.
+        // The public page's own shortcuts stay off here.
         doc.addEventListener('keydown', (event) => event.stopPropagation());
 
         doc.addEventListener('beforeinput', (event) => {
