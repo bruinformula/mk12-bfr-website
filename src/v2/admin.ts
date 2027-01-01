@@ -90,11 +90,16 @@ function showAll(top: HTMLElement, email: string) {
         })
     }
 
+    /** An open popup has work in it that isn't saved either. */
+    const popup = () => document.querySelector('dialog[open]');
+
     /** Shows what the address asks for: admin.html?page=software, or the list */
     function show() {
         const team = TEAMS.find((t) => t.id == new URLSearchParams(location.search).get('page'));
         opened = team?.id ?? null;
         editing.unsaved = false;
+        // Closes it the way the Escape key does.
+        popup()?.dispatchEvent(new Event('cancel', { cancelable: true }));
         document.title = 'Editor | Bruin Formula Racing';
         pages = team ? pageEditor(team, email, () => go('admin.html')) : homePage(email, (id) => go(`?page=${id}`));
         main.replaceChildren(top, pages, people);
@@ -113,7 +118,7 @@ function showAll(top: HTMLElement, email: string) {
 
     //browser's back and forward buttons
     window.onpopstate = () => {
-        if (!editing.unsaved || confirm('Leave without saving your changes?')) show();
+        if ((!editing.unsaved && !popup()) || confirm('Leave without saving your changes?')) show();
         else history.pushState(null, '', `?page=${opened}`);
     };
     show();
