@@ -141,7 +141,7 @@ export async function askSponsor(tier: Tier, full: Tier[], old?: Sponsor) {
         say('Opening the logo');
         try {
             const ready = await cutOut(file);
-            if (newest !== file) return;
+            if (!dialog.open || newest !== file) return;
             cut = ready;
             if (shown) URL.revokeObjectURL(shown);
             shown = URL.createObjectURL(ready.file);
@@ -171,12 +171,19 @@ export async function askSponsor(tier: Tier, full: Tier[], old?: Sponsor) {
     dialog.showModal();
     (old ? name : pick).focus();
 
+    // Until Done, these changes live only in the popup.
+    function warnBeforeLeaving(event: BeforeUnloadEvent) {
+        if (dialog.open && (cut || use.disabled || size.value !== tier ||
+            name.value !== (old?.name ?? '') || href.value !== (old?.href ?? '') ||
+            about.value !== (old?.about ?? ''))) event.preventDefault();
+    }
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+
     const answer = await new Promise<{ sponsor: Sponsor; tier: Tier } | undefined>((done) => {
-        cancel.addEventListener('click', () => done(undefined));
-        // The Escape key.
+        cancel.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => done(undefined));
         dialog.addEventListener('cancel', (event) => {
-            event.preventDefault();
-            if (!sending) done(undefined);
+            if (sending) event.preventDefault();
         });
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -207,6 +214,7 @@ export async function askSponsor(tier: Tier, full: Tier[], old?: Sponsor) {
             use.disabled = cancel.disabled = pick.disabled = false;
         });
     });
+    window.removeEventListener('beforeunload', warnBeforeLeaving);
     dialog.close();
     dialog.remove();
     if (shown) URL.revokeObjectURL(shown);

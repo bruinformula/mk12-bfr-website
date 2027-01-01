@@ -94,7 +94,7 @@ function showPages(top: HTMLElement, email: string, ids: string[], withPeople: b
     }
 
     /** An open popup has work in it that isn't saved either. */
-    const popup = () => document.querySelector('dialog[open]');
+    const popup = () => document.querySelector<HTMLDialogElement>('dialog[open]');
 
     /** Shows what the address asks for: admin.html?page=software, or the list */
     function show() {
@@ -103,8 +103,8 @@ function showPages(top: HTMLElement, email: string, ids: string[], withPeople: b
         const team = TEAMS.find((t) => t.id === opened);
         const leave = () => go('admin.html');
         editing.unsaved = false;
-        // Closes it the way the Escape key does.
-        popup()?.dispatchEvent(new Event('cancel', { cancelable: true }));
+        // Leaving was confirmed. Close even during an upload, when Escape is disabled.
+        popup()?.close();
         document.title = 'Editor | Bruin Formula Racing';
         if (team) pages = pageEditor(team, email, leave);
         else if (opened) pages = sponsorsEditor(leave);

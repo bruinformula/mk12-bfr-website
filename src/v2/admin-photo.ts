@@ -67,11 +67,10 @@ export async function askPhoto(folder: string, shape: Shape, file?: File, old?: 
 
     const answer = await new Promise<SavedPhoto | undefined>((done) => {
         let sending = false;
-        cancel.addEventListener('click', () => done(undefined));
-        // The Escape key.
+        cancel.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => done(undefined));
         dialog.addEventListener('cancel', (event) => {
-            event.preventDefault();
-            if (!sending) done(undefined);
+            if (sending) event.preventDefault();
         });
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
