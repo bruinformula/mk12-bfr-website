@@ -20,7 +20,7 @@ body > header.site-header { position: absolute; }
 .is-picking .tier img { opacity: 0.22; }
 .is-picking .tier .is-picked img { opacity: 1; }
 
-.donors { max-width: 84rem; margin: 0 auto; font-size: var(--label); line-height: 1.5; text-wrap: balance; }
+.donors { max-width: min(100%, 84rem); margin: 0 auto; font-size: var(--label); line-height: 1.5; text-wrap: balance; overflow-wrap: anywhere; }
 
 .is-picking .donors { color: #b8b8b8; }
 

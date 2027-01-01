@@ -52,10 +52,10 @@ This uploads the folder on your computer as it is, whichever branch you're on, s
 
 ## The editor
 
-Leads and REs edit their own subteam's page at `/admin.html`. Directors and committee heads can edit every subteam page, and add or remove people. Everyone signs in with their bruinracing.org Google account.
+Leads and REs edit their own subteam's page at `/admin.html`. Directors and committee heads can edit every subteam page, and add or remove people. They and the business subteam can also edit the sponsor list. Everyone signs in with their bruinracing.org Google account.
 
-- **Publishing saves to the database, not to the live site.** The site picks up what's published the next time it deploys. To do that without a code change, open the Actions tab on GitHub, choose Deploy and click "Run workflow".
-- **Taking a photo down for good:** remove it in the editor and publish. Then delete the file in Supabase, under Storage > photos, and deploy. Until the file is deleted, anyone with its link can still open it.
+- **Publishing updates the live site** in a minute or two, by starting the Deploy workflow. If it doesn't, open the Actions tab on GitHub, choose Deploy and click "Run workflow".
+- **Taking a photo down for good:** remove it in the editor and publish. Then delete the file in Supabase, under Storage > photos, and deploy. Remove a sponsor's logo the same way: a sponsor whose file is gone is left off the page. Until the file is deleted, anyone with its link can still open it.
 - **Don't upload anything secret**, such as a livery before its reveal, even in a draft.
 
 The words, photos, drafts, history and the list of people are in Supabase. The rules for who can do what are in the database too, in `supabase/migrations/`. To change them, add a new numbered file and run it once in Supabase's SQL Editor. Never edit a file that has already been run, and never put names or emails in one, because this repo is public.

@@ -48,12 +48,7 @@ for (const { id, content } of __SUBTEAMS__) {
   if (team) Object.assign(team, { blurb, makes, organized });
 }
 
-/** Makes text safe inside HTML, so nobody's code can run as code */
-export const esc = (text: string) => text
-  .replace(/&/g, '&amp;')
-  .replace(/</g, '&lt;')
-  .replace(/>/g, '&gt;')
-  .replace(/"/g, '&quot;');
+export { esc } from './esc';
 
 /** What a part is called when you point at it, and whose it is. */
 export const PARTS: Record<Zone, { part: string; team: string }> = {

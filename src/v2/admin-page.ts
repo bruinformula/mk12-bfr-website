@@ -1,4 +1,5 @@
 import { PHOTO_TYPES, SHAPES, askPhoto, type SavedPhoto } from './admin-photo';
+import { Steps, cursorAfter, label as labelKey, listenForUndo, whereChanged, type Way } from './admin-undo';
 import editingCss from './editing.css?inline';
 import { PAGES, withContent } from './data-subteams';
 import { TEAMS, type Team } from './data-teams';
@@ -38,7 +39,7 @@ export const editing = { unsaved: false };
 
 /** parts.0.name is limited like every other part's name. */
 const fieldOf = (el: HTMLElement) => FIELDS[el.dataset.edit!.replace(/\.\d+/, '')];
-const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
+export const tidy = (text: string) => text.replace(/\s+/g, ' ').trim();
 /** kay, for kay@bruinracing.org. */
 export const shortName = (email: string, me: string) => {
     const first = email.split(/[.@]/)[0];
@@ -48,9 +49,9 @@ export const shortName = (email: string, me: string) => {
 const sorted = (_: string, value: unknown) => (value && typeof value === 'object' && !Array.isArray(value)
     ? Object.fromEntries(Object.entries(value).sort())
     : value);
-const same = (a: unknown, b: unknown) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
+export const same = (a: unknown, b: unknown) => JSON.stringify(a, sorted) === JSON.stringify(b, sorted);
 
-function button(label: string, onClick: () => void, className = 'key') {
+export function button(label: string, onClick: () => void, className = 'key') {
     const el = document.createElement('button');
     el.type = 'button';
     el.className = className;
@@ -86,14 +87,16 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
     const holder = desk.querySelector('.desk__page')!;
     const status = desk.querySelector('[role=status]')!;
     const count = desk.querySelector('.desk__count')!;
-    const undo = button('Undo changes', undoAll);
+    const undo = button('Undo', () => step('undo', true));
+    const redo = button('Redo', () => step('redo', true));
+    const discard = button('Discard all', discardAll);
     const panel = desk.querySelector<HTMLElement>('.desk__drafts')!;
     const draftsButton = button('Drafts', () => { showDrafts(panel.hidden === true); });
     draftsButton.setAttribute('aria-controls', 'drafts');
     draftsButton.setAttribute('aria-expanded', 'false');
     const save = button('Save draft', saveDraft);
     const publish = button('Publish', publishPage, 'go');
-    desk.lastElementChild!.append(undo, draftsButton, save, publish);
+    desk.lastElementChild!.append(undo, redo, discard, draftsButton, save, publish);
     const views = [
         button('Edit', () => look(false)),
         button('Preview', () => look(true)),
@@ -107,6 +110,8 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
     let content: Content;
     let saved: Content;
     let published: Content;
+    /** What was done since the page or draft was opened. */
+    const steps = new Steps<Content>();
     let version = 0;
     let drafts: Draft[] = [];
     /** The draft that's open. Empty while working from the published page. */
@@ -126,7 +131,9 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         const changed = !loading && !same(content, saved);
         // Something can still finish saving after you've left. That's not this page's business anymore.
         if (desk.isConnected) editing.unsaved = changed;
-        undo.disabled = save.disabled = busy || !changed;
+        discard.disabled = save.disabled = busy || !changed;
+        labelKey(undo, 'Undo', steps.undoes, busy);
+        labelKey(redo, 'Redo', steps.redoes, busy);
         publish.disabled = busy || same(content, published);
         back.disabled = working;
         draftsButton.disabled = busy;
@@ -156,6 +163,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         loading = true;
         drafts = [];
         draft = undefined;
+        steps.clear();
         preview = false;
         holder.classList.remove('is-preview');
         panel.hidden = true;
@@ -263,6 +271,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         draft = chosen;
         saved = { leads: [], ...chosen.content };
         content = structuredClone(saved);
+        steps.clear();
         showDrafts(false);
         draw();
         say(chosen.based_on === version
@@ -433,24 +442,63 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         return row;
     }
 
-    /** Changes a list or a photo, then puts the keyboard on what changed. */
-    function change(edit: () => void, focusOn: string) {
+    const sayWhere = () => say(editing.unsaved ? 'Not saved yet' : 'No changes');
+
+    /** Undoes or redoes one step, and goes to where it happened. `pressed` is for the buttons, which keep the keyboard. */
+    function step(way: Way, pressed = false) {
+        if (loading || working) return;
+        const key = way === 'undo' ? undo : redo;
+        const result = steps.go(way);
+        if (!result) {
+            say(`Nothing to ${way}`);
+            return;
+        }
+        const before = content;
+        content = result.content;
+        draw();
+        const path = whereChanged(before, content);
+        const spotAt = doc.querySelector<HTMLElement>(`[data-edit="${path}"], [data-photo="${path}"], [data-edit^="${path}."]`);
+        // A list that's empty now has no row to go to, but it has a section.
+        const section = { parts: '.parts', leads: '.people', friends: '.friends' }[path];
+        const place = spotAt ?? (section ? doc.querySelector<HTMLElement>(section) : null);
+        const box = place?.getBoundingClientRect();
+        if (box && (box.top < 0 || box.bottom > doc.defaultView!.innerHeight)) {
+            place!.scrollIntoView({ block: 'center', behavior: 'instant' });
+        }
+        // With the shortcut, the cursor goes back into the words. Pressing the button leaves the keyboard there.
+        if (!pressed && !preview && spotAt?.dataset.edit === path) {
+            spotAt.focus({ preventScroll: true });
+            const was = path.split('.').reduce((at: any, part) => at?.[part], before);
+            const words = spotAt.firstChild;
+            if (words) doc.getSelection()?.collapse(words, cursorAfter(String(was ?? ''), spotAt.textContent!));
+        }
+        // A button that just turned off would drop the keyboard.
+        if (pressed && key.disabled) (way === 'undo' ? redo : undo).focus();
+        const base = draft ? 'This is the saved draft.' : 'This is what’s published.';
+        say(`${result.words}. ${editing.unsaved ? 'Not saved yet.' : base}`);
+    }
+
+    /** Changes a list or a photo, then puts the keyboard on what changed. `what` is for undoing it: "removed Front wing". */
+    function change(what: string, edit: () => void, focusOn: string) {
+        const before = structuredClone(content);
         edit();
+        steps.add(before, content, what);
         draw();
         doc.querySelector<HTMLElement>(`[data-edit="${focusOn}"], [data-photo="${focusOn}"] button`)?.focus();
-        say(editing.unsaved ? 'Not saved yet' : 'No changes');
+        sayWhere();
     }
 
     /** Move and Remove, for each row of a list. `least` rows always stay. */
     function addRowTools(rows: Iterable<Element>, name: 'parts' | 'leads', least: number) {
         const list: { name: string }[] = content[name]!;
-        const move = (from: number, to: number) => change(() => {
+        const called = (i: number) => list[i].name || (name === 'parts' ? 'a part' : 'a person');
+        const move = (from: number, to: number) => change(`moved ${called(from)}`, () => {
             list.splice(to, 0, ...list.splice(from, 1));
         }, `${name}.${to}.name`);
         [...rows].forEach((row, i) => {
             const up = button('Move up', () => move(i, i - 1));
             const down = button('Move down', () => move(i, i + 1));
-            const remove = button('Remove', () => change(() => {
+            const remove = button('Remove', () => change(`removed ${called(i)}`, () => {
                 list.splice(i, 1);
             }, `${name}.${Math.max(0, i - 1)}.name`));
             up.disabled = i === 0;
@@ -467,7 +515,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         const leads = content.leads!;
         // With nobody listed, the page shows one open spot. It isn't a person, so it gets no tools.
         if (leads.length) addRowTools(main.querySelectorAll('.people li'), 'leads', 0);
-        const add = button('Add a person', () => change(() => {
+        const add = button('Add a person', () => change('added a person', () => {
             leads.push({ name: '', role: 'Lead' });
         }, `leads.${leads.length}.name`));
         add.disabled = leads.length >= MOST_PEOPLE;
@@ -488,7 +536,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             }
             const photo = await askPhoto(team.id, shape, file, old);
             // The page may be closed by now, with the browser's Back button.
-            if (photo && desk.isConnected) change(() => set(photo), path);
+            if (photo && desk.isConnected) change(!old ? 'added a photo' : file ? 'replaced a photo' : 'described a photo', () => set(photo), path);
         }
         function choose() {
             const input = document.createElement('input');
@@ -504,7 +552,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         if (old) {
             row.append(
                 button('Description', () => put()),
-                button('Remove', () => change(() => set(undefined), path)),
+                button('Remove', () => change('removed a photo', () => set(undefined), path)),
             );
             row.querySelectorAll('button').forEach((b) => {
                 b.setAttribute('aria-label', `${b.textContent}: photo of ${old.alt}`);
@@ -531,7 +579,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
     function addPartTools(main: HTMLElement) {
         const { parts } = content;
         addRowTools(main.querySelectorAll('.parts dl > div'), 'parts', 1);
-        const add = button('Add a part', () => change(() => {
+        const add = button('Add a part', () => change('added a part', () => {
             parts.push({ name: '', text: '' });
         }, `parts.${parts.length}.name`));
         add.disabled = parts.length >= MOST_PARTS;
@@ -550,7 +598,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         main.querySelectorAll('.friends li').forEach((row) => {
             const path = row.querySelector<HTMLElement>('[data-edit]')!.dataset.edit!;
             const i = Number(path.split('.')[1]);
-            const remove = button('Remove', () => change(() => {
+            const remove = button('Remove', () => change(`removed ${nameOf(friends[i].team)}`, () => {
                 friends.splice(i, 1);
             }, `friends.${Math.max(0, i - 1)}.text`));
             remove.setAttribute('aria-label', `Remove: ${nameOf(friends[i].team)}`);
@@ -561,7 +609,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         who.setAttribute('aria-label', 'Who to add');
         const free = TEAMS.filter((t) => t.id !== team.id && !friends.some((f) => f.team === t.id));
         who.append(...free.map((t) => new Option(t.name, t.id)));
-        const add = button('Add', () => change(() => {
+        const add = button('Add', () => change(`added ${nameOf(who.value)}`, () => {
             friends.push({ team: who.value, text: '' });
         }, `friends.${friends.length}.text`));
         who.disabled = add.disabled = friends.length >= MOST_FRIENDS;
@@ -615,6 +663,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
     }
 
     function listen() {
+        listenForUndo(doc, desk, step);
         // Links stay on the page, so a click never leaves the editor.
         doc.addEventListener('click', (event) => {
             if (!(event.target as Element).closest('a')) return;
@@ -643,7 +692,8 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             const text = (event.clipboardData?.getData('text/plain') ?? '').replace(/\s+/g, ' ');
             // The second part drops half an emoji, if the cut lands in the middle of one.
             const fits = text.slice(0, Math.max(0, room(el))).replace(/[\uD800-\uDBFF]$/, '');
-            // Old, but the only way that keeps Cmd+Z working.
+            steps.pause();
+            // Old, but it puts the cursor in the right place and counts as typing.
             if (fits) doc.execCommand('insertText', false, fits);
             if (fits.length < text.length) say(`Cut to fit ${fieldOf(el).max} characters.`);
         });
@@ -658,21 +708,26 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             if (!el) return;
             // Browsers leave a line break behind in an emptied field.
             if (!el.textContent) el.replaceChildren();
-            spot(el.dataset.edit!).set(tidy(el.textContent!));
+            const path = el.dataset.edit!;
+            const before = structuredClone(content);
+            spot(path).set(tidy(el.textContent!));
+            steps.add(before, content, `typed in “${fieldOf(el).label}”`, path);
             showCount(el);
             refresh();
-            say(editing.unsaved ? 'Not saved yet' : 'No changes');
+            sayWhere();
         });
         doc.addEventListener('focusin', (event) => showCount(fieldAt(event)));
-        doc.addEventListener('focusout', () => showCount(null));
+        doc.addEventListener('focusout', () => {
+            steps.pause();
+            showCount(null);
+        });
     }
 
-    function undoAll() {
-        const back = draft ? 'the saved draft' : 'what’s published';
-        if (!confirm(`Go back to ${back}? This loses your changes.`)) return;
-        content = structuredClone(saved);
-        draw();
-        say('Changes undone');
+    /** Doesn't ask first, because it can be undone. */
+    function discardAll() {
+        change('discarded all changes', () => { content = structuredClone(saved); }, '');
+        undo.focus();
+        say(`Went back to ${draft ? 'the saved draft' : 'what’s published'}. Undo brings your changes back.`);
     }
 
     /** Goes to the first field with a problem, and says what it is. */
@@ -722,6 +777,7 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         });
     }
 
+    listenForUndo(document, desk, step);
     open();
     return desk;
 }

@@ -67,11 +67,10 @@ export async function askPhoto(folder: string, shape: Shape, file?: File, old?: 
 
     const answer = await new Promise<SavedPhoto | undefined>((done) => {
         let sending = false;
-        cancel.addEventListener('click', () => done(undefined));
-        // The Escape key.
+        cancel.addEventListener('click', () => dialog.close());
+        dialog.addEventListener('close', () => done(undefined));
         dialog.addEventListener('cancel', (event) => {
-            event.preventDefault();
-            if (!sending) done(undefined);
+            if (sending) event.preventDefault();
         });
         form.addEventListener('submit', async (event) => {
             event.preventDefault();
@@ -290,7 +289,7 @@ async function cropper(dialog: HTMLElement, { ratio, width, safe }: Shape, addre
 }
 
 /** Every photo gets a new random name, because drafts and older versions may still use the last one. */
-async function upload(folder: string, photo: Blob) {
+export async function upload(folder: string, photo: Blob) {
     const ending = { 'image/webp': 'webp', 'image/png': 'png' }[photo.type] ?? 'jpg';
     const path = `${folder}/${crypto.randomUUID()}.${ending}`;
     const { error } = await supabase.storage.from('photos').upload(path, photo, {

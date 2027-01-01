@@ -2,8 +2,8 @@ import { shortName } from './admin-page';
 import { TEAMS } from './data-teams';
 import { supabase } from './supabase';
 
-/** Every page someone can edit, with who last published it. Only directors and committee heads get it. */
-export function homePage(me: string, openPage: (id: string) => void) {
+/** The pages someone can edit, with who last published each. `ids` says which. */
+export function homePage(me: string, ids: string[], openPage: (id: string) => void) {
     const home = document.createElement('section');
     home.className = 'editor';
     const status = document.createElement('p');
@@ -11,15 +11,18 @@ export function homePage(me: string, openPage: (id: string) => void) {
     const details = new Map<string, HTMLElement>();
 
     const groups = [
-        { name: 'Subteams', teams: TEAMS.filter((t) => !t.committee) },
-        { name: 'Committees', teams: TEAMS.filter((t) => t.committee) },
+        { name: 'Subteams', pages: TEAMS.filter((t) => !t.committee) },
+        { name: 'Committees', pages: TEAMS.filter((t) => t.committee) },
+        { name: 'Other pages', pages: [{ id: 'sponsors', name: 'Sponsors' }] },
     ];
-    for (const { name, teams } of groups) {
+    for (const { name, pages } of groups) {
+        const mine = pages.filter(({ id }) => ids.includes(id));
+        if (!mine.length) continue;
         const title = document.createElement('h2');
         title.textContent = name;
         const list = document.createElement('ul');
         list.className = 'who';
-        list.append(...teams.map((team) => {
+        list.append(...mine.map((team) => {
             const row = document.createElement('li');
             const link = document.createElement('a');
             link.className = 'plain';

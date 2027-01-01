@@ -1,5 +1,6 @@
 import { BASE_POSE, clamp01, lerp, range, smooth, type CarPose } from '../contract';
-import { HEADLINERS, SECOND } from '../data-sponsors';
+import { SPONSORS } from '../data-sponsors';
+import { esc } from '../esc';
 import type { CarStage } from '../stage';
 
 const EMAIL = 'bfr@bruinracing.org';
@@ -211,7 +212,7 @@ export function mountBackers(el: HTMLElement) {
   el.innerHTML = `
     <h2>You’d be in good company.</h2>
     <a href="sponsors.html" aria-label="See all our sponsors">
-      ${[...HEADLINERS, ...SECOND].map(({ name, logo }) => `<img src="${logo.src}" width="${logo.w}" height="${logo.h}" alt="${name.replace(/&/g, '&amp;')}" loading="lazy" style="--shape: ${Math.sqrt(logo.w / logo.h).toFixed(3)}" />`).join('')}
+      ${[...SPONSORS.first, ...SPONSORS.second].map(({ name, logo }) => `<img src="${esc(logo.src)}" width="${logo.w}" height="${logo.h}" alt="${esc(name)}" loading="lazy" style="--shape: ${Math.sqrt(logo.w / logo.h).toFixed(3)}" />`).join('')}
     </a>
     <a class="backers__all plain" href="sponsors.html" tabindex="-1" aria-hidden="true">See all our sponsors</a>`;
 }

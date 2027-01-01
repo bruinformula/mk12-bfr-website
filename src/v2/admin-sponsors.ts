@@ -1,0 +1,324 @@
+import { addressOf, askSponsor, SIZES, type Tier } from './admin-logo';
+import { button, editing, same, tidy } from './admin-page';
+import { Steps, cursorAfter, label, listenForUndo, whereChanged, type Way } from './admin-undo';
+import { BUCKET, withLogos, type Sponsor, type SponsorList } from './data-sponsors';
+import { lineup } from './sponsor-lineup';
+import { supabase } from './supabase';
+
+const TIERS = Object.keys(SIZES) as Tier[];
+/** The same limits as the database, in 0009_sponsors.sql. */
+const MOST_DONORS = 100;
+const LONGEST_DONOR = 80;
+
+/** The sponsor list as rows to change, with the real page as a preview. `leave` goes back to the list of pages. */
+export function sponsorsEditor(leave: () => void) {
+    const desk = document.createElement('section');
+    desk.className = 'desk';
+    desk.innerHTML = `
+        <div class="desk__bar">
+            <p class="desk__title">Editing: Sponsors</p>
+            <div class="desk__views" role="group" aria-label="View"></div>
+            <p class="label">Publishing updates the live site in a minute or two.</p>
+            <a class="plain label" href="sponsors.html" target="_blank">View public page</a>
+        </div>
+        <div class="desk__page"><div class="editor backing"></div><iframe title="Preview of the Sponsors page" hidden></iframe></div>
+        <div class="desk__bar"><p role="status"></p></div>`;
+    const holder = desk.querySelector('.desk__page')!;
+    const rows = desk.querySelector<HTMLElement>('.backing')!;
+    const frame = desk.querySelector('iframe')!;
+    const status = desk.querySelector('[role=status]')!;
+    const back = button('All pages', () => {
+        if (!editing.unsaved || confirm('Leave without publishing your changes?')) leave();
+    });
+    const views = [button('Edit', () => look(false)), button('Preview', () => look(true))];
+    const undo = button('Undo', () => step('undo', true));
+    const redo = button('Redo', () => step('redo', true));
+    const discard = button('Discard all', discardAll);
+    const publish = button('Publish', publishList, 'go');
+    desk.firstElementChild!.prepend(back);
+    desk.querySelector('.desk__views')!.append(...views);
+    desk.lastElementChild!.append(undo, redo, discard, publish);
+
+    /** What's on the screen, and what's published. Empty until it has loaded. */
+    let content: SponsorList | undefined;
+    let published: SponsorList | undefined;
+    /** The donors as typed, with the empty lines the list leaves out. */
+    let typed = '';
+    const steps = new Steps<{ content: SponsorList; typed: string }>();
+    let version = 0;
+    let working = false;
+    let preview = false;
+
+    const say = (text: string) => { status.textContent = text; };
+
+    function refresh() {
+        const changed = !!content && !same(content, published);
+        // Something can still finish after you've left. That's not this page's business anymore.
+        if (desk.isConnected) editing.unsaved = changed;
+        discard.disabled = publish.disabled = working || !changed;
+        label(undo, 'Undo', steps.undoes, working);
+        label(redo, 'Redo', steps.redoes, working);
+        back.disabled = working;
+        views.forEach((b, i) => {
+            b.disabled = !content;
+            b.setAttribute('aria-pressed', String(preview === (i === 1)));
+        });
+    }
+
+    async function load() {
+        refresh();
+        say('Loading');
+        const { data, error } = await supabase
+            .from('pages').select('content, version').eq('id', 'sponsors').maybeSingle();
+        if (!data) {
+            say(error
+                ? `Couldn’t load the sponsors: ${error.message}`
+                : 'The sponsor list isn’t in the database yet. Someone has to run 0009_sponsors.sql in Supabase.');
+            return;
+        }
+        published = data.content as SponsorList;
+        content = structuredClone(published);
+        typed = content.donors.join('\n');
+        version = data.version;
+        draw();
+        say('Nothing changes on the site until you publish.');
+    }
+
+    const now = () => structuredClone({ content: content!, typed });
+    const sayWhere = () => say(editing.unsaved ? 'Not published yet' : 'No changes');
+
+    /** Changes the list, then puts the keyboard on what changed. `what` is for undoing it: "removed Tesla". */
+    function change(what: string, edit: () => void, focusOn?: () => HTMLElement | null | undefined) {
+        const before = now();
+        edit();
+        steps.add(before, now(), what);
+        draw();
+        focusOn?.()?.focus();
+        sayWhere();
+    }
+
+    /** Undoes or redoes one step, and goes to where it happened. `pressed` is for the buttons, which keep the keyboard. */
+    function step(way: Way, pressed = false) {
+        if (working || !content) return;
+        const key = way === 'undo' ? undo : redo;
+        const inDonors = document.activeElement instanceof HTMLTextAreaElement;
+        const before = now();
+        const result = steps.go(way);
+        if (!result) {
+            say(`Nothing to ${way}`);
+            return;
+        }
+        ({ content, typed } = result.content);
+        draw();
+        const path = whereChanged(before.content, content);
+        const [tier, i] = path.split('.');
+        const isList = (TIERS as string[]).includes(tier);
+        if (preview) {
+            const first = TIERS.slice(0, TIERS.indexOf(tier as Tier)).reduce((sum, t) => sum + content![t].length, 0);
+            const poster = frame.contentDocument;
+            (isList ? poster?.querySelector(`[data-i="${first + Number(i)}"]`) : poster?.querySelector('.donors'))
+                ?.scrollIntoView({ block: 'center', behavior: 'instant' });
+        } else if (isList) {
+            rows.querySelector(`[data-row="${tier}.${i}"], [data-add=${tier}]`)?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        } else {
+            const names = rows.querySelector('textarea')!;
+            names.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+            if (inDonors) {
+                names.focus({ preventScroll: true });
+                const at = cursorAfter(before.typed, typed);
+                names.setSelectionRange(at, at);
+            }
+        }
+        // A button that just turned off would drop the keyboard.
+        if (pressed && key.disabled) (way === 'undo' ? redo : undo).focus();
+        say(`${result.words}. ${editing.unsaved ? 'Not published yet.' : 'This is what’s published.'}`);
+    }
+    const rowOf = (sponsor: Sponsor) => {
+        for (const tier of TIERS) {
+            const i = content![tier].indexOf(sponsor);
+            if (i >= 0) return rows.querySelector<HTMLElement>(`[data-row="${tier}.${i}"]`);
+        }
+        return null;
+    };
+    const keyIn = (sponsor: Sponsor, label: string) => () => {
+        const keys = [...rowOf(sponsor)?.querySelectorAll('button') ?? []];
+        rowOf(sponsor)?.scrollIntoView({ block: 'nearest' });
+        // Move up is off at the top of a list.
+        return keys.find((b) => b.textContent === label && !b.disabled) ?? keys[0];
+    };
+
+    const isFull = (tier: Tier) => content![tier].length >= SIZES[tier].most;
+
+    async function ask(tier: Tier, old?: Sponsor) {
+        const answer = await askSponsor(tier, TIERS.filter(isFull), old);
+        // The page may be closed by now, with the browser's Back button.
+        if (!answer || !desk.isConnected) return;
+        const { sponsor, tier: chosen } = answer;
+        change(`${old ? 'changed' : 'added'} ${sponsor.name}`, () => {
+            if (old && chosen === tier) content![tier].splice(content![tier].indexOf(old), 1, sponsor);
+            else {
+                if (old) content![tier].splice(content![tier].indexOf(old), 1);
+                content![chosen].push(sponsor);
+            }
+        }, keyIn(sponsor, 'Change'));
+    }
+
+    function row(tier: Tier, sponsor: Sponsor, i: number) {
+        const list = content![tier];
+        const li = document.createElement('li');
+        li.dataset.row = `${tier}.${i}`;
+        const logo = document.createElement('div');
+        logo.className = 'logo logo--small';
+        const img = document.createElement('img');
+        img.src = addressOf(sponsor.logo);
+        img.alt = '';
+        logo.append(img);
+        const words = document.createElement('div');
+        words.className = 'backing__words';
+        const name = document.createElement('p');
+        name.textContent = sponsor.name;
+        const about = document.createElement('p');
+        about.className = 'label';
+        about.textContent = [sponsor.about, !sponsor.href && 'No website'].filter(Boolean).join(' ');
+        words.append(name, about);
+
+        const move = (to: number, label: string) => change(`moved ${sponsor.name}`, () => {
+            list.splice(to, 0, ...list.splice(i, 1));
+        }, keyIn(sponsor, label));
+        const up = button('Move up', () => move(i - 1, 'Move up'));
+        const down = button('Move down', () => move(i + 1, 'Move down'));
+        up.disabled = i === 0;
+        down.disabled = i === list.length - 1;
+        const edit = button('Change', () => ask(tier, sponsor));
+        const remove = button('Remove', () => change(`removed ${sponsor.name}`, () => { list.splice(i, 1); }, () =>
+            rows.querySelector<HTMLElement>(`[data-row="${tier}.${Math.max(0, i - 1)}"] button, [data-add=${tier}]`)));
+        const keys = document.createElement('div');
+        keys.className = 'backing__keys';
+        keys.append(edit, up, down, remove);
+        keys.querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', `${b.textContent}: ${sponsor.name}`));
+        li.append(logo, words, keys);
+        return li;
+    }
+
+    function draw() {
+        const scrolled = rows.scrollTop;
+        const parts = TIERS.flatMap((tier) => {
+            const title = document.createElement('h2');
+            title.textContent = `${SIZES[tier].name} (${content![tier].length})`;
+            const list = document.createElement('ul');
+            list.className = 'who';
+            list.append(...content![tier].map((s, i) => row(tier, s, i)));
+            const add = button('Add a sponsor', () => ask(tier));
+            add.dataset.add = tier;
+            add.disabled = isFull(tier);
+            if (add.disabled) title.textContent += ', full';
+            add.setAttribute('aria-label', `Add a sponsor: ${SIZES[tier].name}`);
+            return [title, list, add];
+        });
+        const donors = document.createElement('label');
+        donors.textContent = 'People and families who gave, one on each line, as they should read in a sentence';
+        const names = document.createElement('textarea');
+        names.rows = Math.max(4, typed.split('\n').length + 1);
+        names.value = typed;
+        names.addEventListener('input', () => {
+            const before = now();
+            typed = names.value;
+            content!.donors = typed.split('\n').map(tidy).filter(Boolean);
+            steps.add(before, now(), 'edited the people and families', 'donors');
+            refresh();
+            sayWhere();
+        });
+        names.addEventListener('blur', () => steps.pause());
+        donors.append(names);
+        rows.replaceChildren(...parts, donors);
+        rows.scrollTop = scrolled;
+        refresh();
+        if (preview) paint();
+    }
+
+    /** Puts the list on the real page, in the frame. */
+    function paint() {
+        const page = frame.contentDocument?.querySelector<HTMLElement>('.lineup');
+        if (page) page.innerHTML = lineup(withLogos(content!, BUCKET));
+    }
+
+    async function look(on: boolean) {
+        if (on === preview) return;
+        preview = on;
+        rows.hidden = on;
+        frame.hidden = !on;
+        holder.classList.toggle('is-preview', on);
+        refresh();
+        say(on ? 'This is what visitors will see once you publish.' : 'Nothing changes on the site until you publish.');
+        if (!on) return;
+        if (!frame.src) {
+            const loaded = new Promise((done) => { frame.addEventListener('load', done, { once: true }); });
+            frame.src = 'sponsors.html';
+            await loaded;
+            const doc = frame.contentDocument!;
+            // Nothing in a preview leads anywhere, and the page's own script still knows only the old list.
+            const poster = doc.querySelector<HTMLElement>('.lineup');
+            if (!poster) {
+                say('Couldn’t load the preview. Reload to try again.');
+                return;
+            }
+            poster.inert = true;
+            listenForUndo(doc, desk, step);
+            doc.addEventListener('click', (event) => {
+                if ((event.target as Element).closest('a')) event.preventDefault();
+            }, true);
+        }
+        paint();
+    }
+
+    /** Doesn't ask first, because it can be undone. */
+    function discardAll() {
+        change('discarded all changes', () => {
+            content = structuredClone(published!);
+            typed = content.donors.join('\n');
+        }, () => undo);
+        say('Went back to what’s published. Undo brings your changes back.');
+    }
+
+    async function publishList() {
+        const long = content!.donors.find((d) => d.length > LONGEST_DONOR);
+        if (long) return say(`“${long.slice(0, 30)}…” is over ${LONGEST_DONOR} characters. Put each name on its own line.`);
+        if (content!.donors.length > MOST_DONORS) return say(`There’s only room for ${MOST_DONORS} people and families.`);
+        working = true;
+        refresh();
+        say('Publishing');
+        const result = await send();
+        working = false;
+        refresh();
+        say(result);
+    }
+
+    async function send(): Promise<string> {
+        const sent = structuredClone(content!);
+        const { data, error } = await supabase.rpc('publish_page', {
+            page_id: 'sponsors', new_content: sent, from_version: version,
+        });
+        if (error?.code === 'PT409') {
+            if (!confirm('Someone else published the sponsors while you were editing. Replace their version with yours? Cancel keeps yours here, unpublished.')) {
+                return 'Not published: someone else published first. Open the public page to compare.';
+            }
+            const newest = await supabase.from('pages').select('version').eq('id', 'sponsors').single();
+            if (newest.error) return `Not published: ${newest.error.message}`;
+            version = newest.data.version;
+            return send();
+        }
+        if (error?.code === '42501') return 'Not published: you can’t edit the sponsors.';
+        // Only the database gives codes, so without one it was never reached.
+        if (error && !error.code) return 'Not published: couldn’t reach the database. Check your connection, then publish again. Your changes are still here.';
+        if (error) return `Not published: ${error.message}`;
+        version = data;
+        published = sent;
+        return same(content, sent)
+            ? 'Published. The live site updates in a minute or two.'
+            : 'Published, except what you changed since.';
+    }
+
+    listenForUndo(document, desk, step);
+    load();
+    return desk;
+}

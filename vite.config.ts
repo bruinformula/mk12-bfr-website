@@ -1,10 +1,12 @@
 import { defineConfig, loadEnv } from 'vite';
+import type { Sponsor, SponsorList } from './src/v2/data-sponsors';
 
 interface Framed { photo?: { src: string } }
-interface Row { id: string; content: Framed & { steps: Framed[]; leads?: Framed[] } }
+interface Row { id: string; content: unknown }
+interface Subteam extends Framed { steps: Framed[]; leads?: Framed[] }
 
-/** Subteam text that leads edit, read once per build */
-async function subteamText(mode: string, building: boolean): Promise<Row[]> {
+/** Everything published in the editor, read once per build */
+async function published(mode: string, building: boolean): Promise<Row[]> {
   const env = loadEnv(mode, '.');
   try {
     const url = `${env.VITE_SUPABASE_URL}/rest/v1/pages`;
@@ -14,12 +16,12 @@ async function subteamText(mode: string, building: boolean): Promise<Row[]> {
     });
     if (!response.ok) throw new Error(`Supabase said ${response.status}`);
     const rows = await response.json();
-    if (!rows.length) throw new Error('Supabase sent no subteams');
+    if (!rows.length) throw new Error('Supabase sent no pages');
     return rows;
   } catch (error) {
     //stop build
     if (building) throw error;
-    console.warn('Using the subteam text in data-teams.ts', error);
+    console.warn('Using the words saved in the code', error);
     return [];
   }
 }
@@ -28,35 +30,51 @@ async function subteamText(mode: string, building: boolean): Promise<Row[]> {
  * Downloads every published photo, so visitors get them from our own site and not from Supabase.
  * A photo that was deleted on purpose is left out, and its frame goes back to the placeholder.
  */
-async function photosIn(rows: Row[], mode: string) {
+async function photosIn(rows: Row[], sponsors: SponsorList | null, mode: string) {
   const env = loadEnv(mode, '.');
   const files = new Map<string, Uint8Array>();
-  const frames = rows.flatMap(({ content }) => [content, ...content.steps, ...(content.leads ?? [])]);
-  await Promise.all(frames.map(async (frame) => {
-    if (!frame.photo) return;
-    const { src } = frame.photo;
+  const frames = rows.flatMap(({ content }) => {
+    const page = content as Subteam;
+    return [page, ...page.steps, ...(page.leads ?? [])];
+  });
+  /** Says whether the file is there. */
+  async function download(src: string) {
     const response = await fetch(`${env.VITE_SUPABASE_URL}/storage/v1/object/public/photos/${src}`, {
       signal: AbortSignal.timeout(30000),
     });
     if (response.ok) {
       files.set(src, new Uint8Array(await response.arrayBuffer()));
-      return;
+      return true;
     }
     // Supabase answers a missing file with this code. Anything else is a real problem, so the build stops.
     const problem = await response.text();
     if (!problem.includes('NoSuchKey')) throw new Error(`Photo ${src}: ${response.status} ${problem}`);
     console.warn(`Left out ${src}, because it was deleted from Supabase.`);
-    delete frame.photo;
+    return false;
+  }
+  await Promise.all(frames.map(async (frame) => {
+    if (frame.photo && !await download(frame.photo.src)) delete frame.photo;
   }));
+  // A sponsor is only its logo, so without one it's left out. Logos that start with a slash are in public/ already.
+  const gone = new Set<Sponsor>();
+  const tiers = ['first', 'second', 'third'] as const;
+  await Promise.all(tiers.flatMap((tier) => sponsors?.[tier] ?? []).map(async (sponsor) => {
+    const { src } = sponsor.logo;
+    if (!src.startsWith('/') && !await download(src)) gone.add(sponsor);
+  }));
+  if (sponsors) for (const tier of tiers) sponsors[tier] = sponsors[tier].filter((s) => !gone.has(s));
   return files;
 }
 
 export default defineConfig(async ({ command, mode }) => {
   const building = command === 'build';
-  const rows = await subteamText(mode, building);
-  const photos = building ? await photosIn(rows, mode) : new Map<string, Uint8Array>();
+  const pages = await published(mode, building);
+  const rows = pages.filter(({ id }) => id !== 'sponsors');
+  const sponsors = (pages.find(({ id }) => id === 'sponsors')?.content ?? null) as SponsorList | null;
+  if (building && !sponsors) console.warn('No sponsor list in Supabase, so this uses data-sponsors.ts.');
+  const photos = building ? await photosIn(rows, sponsors, mode) : new Map<string, Uint8Array>();
   return {
-    define: { __SUBTEAMS__: JSON.stringify(rows) },
+    define: { __SUBTEAMS__: JSON.stringify(rows), __SPONSORS__: JSON.stringify(sponsors) },
 
     plugins: [
       {

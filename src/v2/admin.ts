@@ -5,6 +5,7 @@ import { TEAMS } from './data-teams';
 import { homePage } from './admin-home';
 import { editing, pageEditor } from './admin-page';
 import { canEditAll, peoplePage } from './admin-people';
+import { sponsorsEditor } from './admin-sponsors';
 
 interface Person { name: string; role: string; subteam: string | null }
 
@@ -67,37 +68,48 @@ function showEditor(person: Person, email: string) {
     who.textContent = `Website editor: ${person.name}`;
     top.append(who);
     const own = TEAMS.find((t) => t.id === person.subteam);
-    if (canEditAll(person.role)) showAll(top, email);
+    if (canEditAll(person.role)) showPages(top, email, [...TEAMS.map((t) => t.id), 'sponsors'], true);
+    // Business looks after the sponsors too.
+    else if (own?.id === 'business') showPages(top, email, ['business', 'sponsors'], false);
     else if (own) main.replaceChildren(top, pageEditor(own, email));
     top.append(signOut());
 }
 
-/** Directors and committee heads get the list of pages, and the people. */
-function showAll(top: HTMLElement, email: string) {
-    const people = peoplePage(email);
+/** A list of the pages in `ids`, for anyone with more than one. Directors and committee heads get the people too. */
+function showPages(top: HTMLElement, email: string, ids: string[], withPeople: boolean) {
+    const people = withPeople ? peoplePage(email) : undefined;
     /** The list or the page that's open */
     let pages: HTMLElement;
     let opened: string | null = null;
 
-    const tabs = ['Pages', 'People'].map((label, i) => button(label, () => openTab(i)));
+    const tabs = (people ? ['Pages', 'People'] : []).map((label, i) => button(label, () => openTab(i)));
     top.append(...tabs);
     function openTab(chosen: number) {
         // Hiding a page keeps whatever is typed in it.
         pages.hidden = chosen !== 0;
-        people.hidden = chosen !== 1;
+        if (people) people.hidden = chosen !== 1;
         tabs.forEach((tab, i) => {
             tab.setAttribute('aria-pressed', String(i === chosen));
         })
     }
 
+    /** An open popup has work in it that isn't saved either. */
+    const popup = () => document.querySelector<HTMLDialogElement>('dialog[open]');
+
     /** Shows what the address asks for: admin.html?page=software, or the list */
     function show() {
-        const team = TEAMS.find((t) => t.id == new URLSearchParams(location.search).get('page'));
-        opened = team?.id ?? null;
+        const asked = new URLSearchParams(location.search).get('page');
+        opened = ids.find((id) => id === asked) ?? null;
+        const team = TEAMS.find((t) => t.id === opened);
+        const leave = () => go('admin.html');
         editing.unsaved = false;
+        // Leaving was confirmed. Close even during an upload, when Escape is disabled.
+        popup()?.close();
         document.title = 'Editor | Bruin Formula Racing';
-        pages = team ? pageEditor(team, email, () => go('admin.html')) : homePage(email, (id) => go(`?page=${id}`));
-        main.replaceChildren(top, pages, people);
+        if (team) pages = pageEditor(team, email, leave);
+        else if (opened) pages = sponsorsEditor(leave);
+        else pages = homePage(email, ids, (id) => go(`?page=${id}`));
+        main.replaceChildren(top, pages, ...(people ? [people] : []));
         openTab(0);
         window.scrollTo(0, 0);
     }
@@ -113,7 +125,7 @@ function showAll(top: HTMLElement, email: string) {
 
     //browser's back and forward buttons
     window.onpopstate = () => {
-        if (!editing.unsaved || confirm('Leave without saving your changes?')) show();
+        if ((!editing.unsaved && !popup()) || confirm('Leave without saving your changes?')) show();
         else history.pushState(null, '', `?page=${opened}`);
     };
     show();
