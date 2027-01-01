@@ -55,6 +55,7 @@ This uploads the folder on your computer as it is, whichever branch you're on, s
 Leads and REs edit their own subteam's page at `/admin.html`. Directors and committee heads can edit every subteam page, and add or remove people. They and the business subteam can also edit the sponsor list. Everyone signs in with their bruinracing.org Google account.
 
 - **Publishing updates the live site** in a minute or two, by starting the Deploy workflow. If it doesn't, open the Actions tab on GitHub, choose Deploy and click "Run workflow".
+- **The GitHub token for this expires.** It's in Supabase's Vault as `github_deploy_token`. To replace it, make a fine-grained token for this repo with only Actions set to read and write, have an organization owner approve it, and update that secret. Without it, publishing still saves, but the site doesn't update by itself.
 - **Taking a photo down for good:** remove it in the editor and publish. Then delete the file in Supabase, under Storage > photos, and deploy. Remove a sponsor's logo the same way: a sponsor whose file is gone is left off the page. Until the file is deleted, anyone with its link can still open it.
 - **Don't upload anything secret**, such as a livery before its reveal, even in a draft.
 
