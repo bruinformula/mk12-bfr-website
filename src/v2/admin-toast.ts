@@ -139,6 +139,10 @@ export function publishing(name: string) {
     show(`${name}: publishing`, 'Stay on this page for a moment.', { mark: SPINNER });
 }
 
+export function nothingToPublish(why: string) {
+    hideLater(show('Nothing left to publish', why, { mark: CHECK }));
+}
+
 export function notPublished(why: string) {
     show('Not published', why);
 }

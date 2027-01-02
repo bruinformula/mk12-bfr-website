@@ -207,3 +207,14 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .toast.is-small .toast__words p { grid-row: 1; }
 .toast.is-small .label { display: none; }
 .toast.is-small .toast__mark { grid-row: 1; margin: 0; }
+
+/* The popup for picking between your change and someone else's. */
+.clash fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.5rem; min-width: 0; padding: 0; border: 0; }
+.clash legend { margin-bottom: 0.5rem; font-weight: 600; }
+.clash fieldset label { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.75rem; border: 1px solid #7d7d7d; font-weight: 400; cursor: pointer; }
+.clash label:has(:checked) { border-color: #fff; outline: 1px solid #fff; }
+.clash label:has(:focus-visible) { outline: 2px solid var(--yellow); }
+.clash input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: #fff; }
+.clash label > span { min-width: 0; overflow-wrap: anywhere; }
+.clash b { display: block; font-weight: 600; }
+.clash .logo--small { flex: none; width: 7rem; height: 4rem; margin-left: auto; padding: 0.5rem; }
