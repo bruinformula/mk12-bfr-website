@@ -64,7 +64,10 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .desk__page.is-preview { margin: 0; border-inline: 0; }
 .desk__drafts { max-height: 45%; overflow: auto; padding: 1rem var(--edge) 0; }
 .desk__drafts li div { flex: none; }
-.desk [role=status] { flex: 1 1 12rem; }
+/* Clearing the count on blur mustn't move a button between press and release. */
+.desk__feedback { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+.desk__count { white-space: nowrap; }
+.desk__bar > :is([role=status], .desk__feedback) { flex: 1 1 12rem; }
 .desk .go { border: 0; font: inherit; font-weight: 650; }
 .desk .go:disabled { cursor: default; opacity: 0.45; }
 @media (max-width: 700px) {
@@ -72,7 +75,7 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
     .desk__bar a { margin-left: 0; }
     .desk__page { margin: 0; border-inline: 0; }
     /* A line of its own, so Undo and Redo stay side by side. */
-    .desk [role=status] { flex-basis: 100%; }
+    .desk__bar > :is([role=status], .desk__feedback) { flex-basis: 100%; }
     .desk__bar:last-child { column-gap: 0.25rem; }
     .desk__bar:last-child > .key:first-of-type { margin-left: -0.75rem; }
 }

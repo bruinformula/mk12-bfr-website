@@ -82,8 +82,10 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             <ul class="who"></ul>
         </div>
         <div class="desk__bar">
-            <p role="status"></p>
-            <p class="desk__count label"></p>
+            <div class="desk__feedback">
+                <p role="status"></p>
+                <p class="desk__count label"></p>
+            </div>
         </div>`;
     const publicPage = desk.querySelector('a')!;
     const holder = desk.querySelector('.desk__page')!;
