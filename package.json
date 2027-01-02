@@ -7,14 +7,19 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "deploy": "npm run build && wrangler deploy"
+    "deploy": "npm run build && wrangler deploy",
+    "editor": "node tests/editor-server.mjs",
+    "test:editor": "node tests/editor-test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.121.0",
     "three": "^0.172.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
     "@types/three": "^0.172.0",
+    "playwright-core": "^1.65.1",
+    "sirv": "^3.0.2",
     "typescript": "^5.7.2",
     "vite": "^6.0.5",
     "wrangler": "^4.172.1"

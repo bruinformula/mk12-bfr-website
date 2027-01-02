@@ -50,7 +50,24 @@ npm run deploy
 
 This uploads the folder on your computer as it is, whichever branch you're on, so switch to `main` first.
 
-## The editor
+## Test the editor locally
+
+Run `npm run editor` after `npm install`. Open [Alex's editor](http://127.0.0.1:4174/admin.html?as=alex) and, in a private window, [Sam's editor](http://127.0.0.1:4174/admin.html?as=sam). Check for **(local test)** beside the name.
+
+Publishing here rebuilds a temporary copy of the site. “Live” means that local copy. Stop with Ctrl+C and restart to reset the database. Restart after source changes too.
+
+The server runs PostgreSQL in memory with PGlite, loads the migration seeds and skips the GitHub deploy trigger. It overrides both Supabase settings. No Docker, Google account or `.env.local` is needed. Sign-in, the REST endpoints and workflow status are simulated. The publish function, version checks, history, permission policies and Vite builds run locally. This sandbox covers sponsor and subteam publishing. Uploads, draft writes and managing people aren't implemented.
+
+To run the automated tests with installed Google Chrome and Playwright's Firefox and WebKit, run
+
+```bash
+npx playwright-core install firefox webkit
+npm run test:editor
+```
+
+Each run starts its own fresh database. Chrome emulates touch input. Check Safari and a physical phone separately.
+
+## The live editor
 
 Leads and REs edit their own subteam's page at `/admin.html`. Directors and committee heads can edit every subteam page, and add or remove people. They and the business subteam can also edit the sponsor list. Everyone signs in with their bruinracing.org Google account.
 
