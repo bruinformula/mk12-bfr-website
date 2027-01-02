@@ -15,6 +15,8 @@ Before changing a page, read:
 npm install
 npm run dev
 npx tsc --noEmit   # must pass
+npm run editor     # the editor with a temporary database
+npm run test:editor   # after changing the editor
 ```
 
 - `/?only=race,people` shows only those sections.

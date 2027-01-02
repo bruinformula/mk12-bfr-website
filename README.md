@@ -11,7 +11,7 @@ npm run dev
 
 Then open the address it prints, usually http://localhost:5173.
 
-`npm run build` and the editor also need the database's address and public key. Ask a maintainer for the two values and put them in a file called `.env.local`, which Git ignores:
+`npm run build` also needs the database's address and public key. Ask a maintainer for the two values and put them in a file called `.env.local`, which Git ignores:
 
 ```
 VITE_SUPABASE_URL=
@@ -52,20 +52,7 @@ This uploads the folder on your computer as it is, whichever branch you're on, s
 
 ## Test the editor locally
 
-Run `npm run editor` after `npm install`. Open [Alex's editor](http://127.0.0.1:4174/admin.html?as=alex) and, in a private window, [Sam's editor](http://127.0.0.1:4174/admin.html?as=sam). Check for **(local test)** beside the name. The regular Vite dev and preview servers block the editor URL because their configuration can point at production.
-
-Publishing here rebuilds a temporary copy of the site. “Live” means that local copy. Stop with Ctrl+C and restart to reset the database. Restart after source changes too.
-
-The server runs PostgreSQL in memory with PGlite, loads the migration seeds and skips the GitHub deploy trigger. It overrides both Supabase settings. No Docker, Google account or `.env.local` is needed. Sign-in, the REST endpoints and workflow status are simulated. The publish function, version checks, history, permission policies and Vite builds run locally. This sandbox covers sponsor and subteam publishing. Uploads, draft writes and managing people aren't implemented.
-
-To run the automated tests with installed Google Chrome and Playwright's Firefox and WebKit, run
-
-```bash
-npx playwright-core install firefox webkit
-npm run test:editor
-```
-
-Each run starts its own fresh database. Chrome emulates touch input. Check Safari and a physical phone separately.
+Run `npm run editor`, then open http://127.0.0.1:4174/admin.html?as=alex. It uses a temporary database, so nothing you publish reaches the real site. [docs/test-the-editor.md](docs/test-the-editor.md) has the rest: two people editing at once, trying a branch and the automated tests.
 
 ## The live editor
 
