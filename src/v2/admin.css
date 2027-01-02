@@ -159,3 +159,11 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
     .backing li { flex-wrap: wrap; }
     .backing__keys { flex-basis: 100%; margin-left: -0.75rem; }
 }
+
+/* Dragging a sponsor. What it passes slides out of the way, and it stays on top as a solid row. */
+.grip { display: grid; place-items: center; flex: none; align-self: stretch; width: 2.75rem; min-height: 44px; margin: 0 -0.5rem 0 -0.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: grab; touch-action: none; }
+.grip svg { width: 0.75rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.backing .logo--small { cursor: grab; user-select: none; }
+.is-sorting, .is-sorting * { cursor: grabbing !important; user-select: none; }
+.is-sorting :is(li, h2, .key) { transition: transform 0.18s var(--ease); }
+.backing .is-held { position: relative; z-index: 1; background: var(--ground); outline: 2px solid var(--ink); transition: none; }

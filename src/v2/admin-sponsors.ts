@@ -1,4 +1,5 @@
 import { addressOf, askSponsor, SIZES, type Tier } from './admin-logo';
+import { dragRows } from './admin-drag';
 import { button, editing, same, tidy } from './admin-page';
 import { Steps, cursorAfter, label, listenForUndo, whereChanged, type Way } from './admin-undo';
 import { BUCKET, withLogos, type Sponsor, type SponsorList } from './data-sponsors';
@@ -9,6 +10,8 @@ const TIERS = Object.keys(SIZES) as Tier[];
 /** The same limits as the database, in 0009_sponsors.sql. */
 const MOST_DONORS = 100;
 const LONGEST_DONOR = 80;
+/** The handle has no words, so this finds it among a row's buttons. */
+const GRIP = '';
 
 /** The sponsor list as rows to change, with the real page as a preview. `leave` goes back to the list of pages. */
 export function sponsorsEditor(leave: () => void) {
@@ -163,15 +166,33 @@ export function sponsorsEditor(leave: () => void) {
         }, keyIn(sponsor, 'Change'));
     }
 
+    /** `key` is the button that keeps the keyboard. */
+    function moveTo(from: Tier, i: number, to: Tier, at: number, key: string) {
+        const sponsor = content![from][i];
+        change(`moved ${sponsor.name}`, () => {
+            content![from].splice(i, 1);
+            content![to].splice(at, 0, sponsor);
+        }, keyIn(sponsor, key));
+        const where = `${sponsor.name} is now ${at + 1} of ${content![to].length} in ${SIZES[to].name}`;
+        say(`${where}. ${editing.unsaved ? 'Not published yet.' : 'This is what’s published.'}`);
+    }
+
     function row(tier: Tier, sponsor: Sponsor, i: number) {
         const list = content![tier];
         const li = document.createElement('li');
         li.dataset.row = `${tier}.${i}`;
+        const grip = document.createElement('button');
+        grip.type = 'button';
+        grip.className = 'grip';
+        grip.title = 'Drag to move';
+        grip.setAttribute('aria-label', `Move ${sponsor.name}. Drag it, or press the up and down arrow keys.`);
+        grip.innerHTML = '<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 3h.01M9 3h.01M3 10h.01M9 10h.01M3 17h.01M9 17h.01"/></svg>';
         const logo = document.createElement('div');
         logo.className = 'logo logo--small';
         const img = document.createElement('img');
         img.src = addressOf(sponsor.logo);
         img.alt = '';
+        img.draggable = false;
         logo.append(img);
         const words = document.createElement('div');
         words.className = 'backing__words';
@@ -182,9 +203,19 @@ export function sponsorsEditor(leave: () => void) {
         about.textContent = [sponsor.about, !sponsor.href && 'No website'].filter(Boolean).join(' ');
         words.append(name, about);
 
-        const move = (to: number, label: string) => change(`moved ${sponsor.name}`, () => {
-            list.splice(to, 0, ...list.splice(i, 1));
-        }, keyIn(sponsor, label));
+        const move = (to: number, label: string) => moveTo(tier, i, tier, to, label);
+        grip.addEventListener('keydown', (event) => {
+            const to = i + ({ ArrowUp: -1, ArrowDown: 1 }[event.key] ?? 0);
+            if (to === i || working) return;
+            event.preventDefault();
+            if (list[to]) move(to, GRIP);
+        });
+        dragRows([grip, logo], li, {
+            list: rows,
+            canLand: (to) => to === tier || !isFull(to as Tier),
+            land: (to, at) => moveTo(tier, i, to as Tier, at, GRIP),
+            landed: () => rowOf(sponsor),
+        });
         const up = button('Move up', () => move(i - 1, 'Move up'));
         const down = button('Move down', () => move(i + 1, 'Move down'));
         up.disabled = i === 0;
@@ -196,7 +227,7 @@ export function sponsorsEditor(leave: () => void) {
         keys.className = 'backing__keys';
         keys.append(edit, up, down, remove);
         keys.querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', `${b.textContent}: ${sponsor.name}`));
-        li.append(logo, words, keys);
+        li.append(grip, logo, words, keys);
         return li;
     }
 
@@ -205,6 +236,7 @@ export function sponsorsEditor(leave: () => void) {
         const parts = TIERS.flatMap((tier) => {
             const title = document.createElement('h2');
             title.textContent = `${SIZES[tier].name} (${content![tier].length})`;
+            title.dataset.top = tier;
             const list = document.createElement('ul');
             list.className = 'who';
             list.append(...content![tier].map((s, i) => row(tier, s, i)));
