@@ -52,7 +52,7 @@ This uploads the folder on your computer as it is, whichever branch you're on, s
 
 ## Test the editor locally
 
-Run `npm run editor` after `npm install`. Open [Alex's editor](http://127.0.0.1:4174/admin.html?as=alex) and, in a private window, [Sam's editor](http://127.0.0.1:4174/admin.html?as=sam). Check for **(local test)** beside the name.
+Run `npm run editor` after `npm install`. Open [Alex's editor](http://127.0.0.1:4174/admin.html?as=alex) and, in a private window, [Sam's editor](http://127.0.0.1:4174/admin.html?as=sam). Check for **(local test)** beside the name. The regular Vite dev and preview servers block the editor URL because their configuration can point at production.
 
 Publishing here rebuilds a temporary copy of the site. “Live” means that local copy. Stop with Ctrl+C and restart to reset the database. Restart after source changes too.
 

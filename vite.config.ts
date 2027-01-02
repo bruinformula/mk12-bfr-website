@@ -1,9 +1,18 @@
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig, loadEnv, type Connect } from 'vite';
 import type { Sponsor, SponsorList } from './src/v2/data-sponsors';
 
 interface Framed { photo?: { src: string } }
 interface Row { id: string; version: number; content: unknown }
 interface Subteam extends Framed { steps: Framed[]; leads?: Framed[] }
+
+// A development or preview build can have the live database credentials.
+// Only the isolated editor server should serve the admin page locally.
+const protectEditor: Connect.NextHandleFunction = (req, res, next) => {
+  const path = req.url?.split('?')[0];
+  if (path !== '/admin.html' && path !== '/admin') return next();
+  res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('This preview may use the live database. Run npm run editor to test changes locally.');
+};
 
 /** Everything published in the editor, read once per build */
 async function published(mode: string, building: boolean): Promise<Row[]> {
@@ -78,6 +87,11 @@ export default defineConfig(async ({ command, mode }) => {
     define: { __SUBTEAMS__: JSON.stringify(rows), __SPONSORS__: JSON.stringify(sponsors) },
 
     plugins: [
+      {
+        name: 'protect-local-editor',
+        configureServer(server) { server.middlewares.use(protectEditor); },
+        configurePreviewServer(server) { server.middlewares.use(protectEditor); },
+      },
       {
         // Which version of each page this build has. The editor reads it to tell when a publish is live.
         name: 'published',
