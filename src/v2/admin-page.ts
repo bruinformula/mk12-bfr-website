@@ -1,5 +1,6 @@
 import { PHOTO_TYPES, SHAPES, askPhoto, type SavedPhoto } from './admin-photo';
-import { notPublished, publishing, wasPublished } from './admin-toast';
+import { notify, notPublished, publishing, wasPublished } from './admin-toast';
+import { publisherOf, watchForOthers } from './admin-together';
 import { Steps, cursorAfter, label as labelKey, listenForUndo, whereChanged, type Way } from './admin-undo';
 import editingCss from './editing.css?inline';
 import { PAGES, withContent } from './data-subteams';
@@ -787,6 +788,12 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
     }
 
     listenForUndo(document, desk, step);
+    watchForOthers(team.id, desk, () => (loading || working ? undefined : version), async (newer) => {
+        const who = await publisherOf(team.id, newer, me);
+        return notify(`${who} just published changes to this page`, editing.unsaved || draft
+            ? 'Yours are still here. Save them as a draft, then open the published page under Drafts to compare.'
+            : 'Open the published page under Drafts to see them.');
+    });
     open();
     return desk;
 }

@@ -3,12 +3,43 @@ import type { Clash, Pick, Shown } from './admin-merge';
 import { button, shortName } from './admin-page';
 import { supabase } from './supabase';
 
+/** How often to look whether someone else published, in milliseconds. Coming back to the tab looks too. */
+const LOOK_EVERY = 30_000;
+
 /** Who published a version: "Kay", or "You" from another tab. */
 export async function publisherOf(page: string, version: number, me: string) {
     const { data } = await supabase
         .from('page_history').select('published_by').eq('page', page).eq('version', version).maybeSingle();
     const name = data ? shortName(data.published_by, me) : 'someone else';
     return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+/**
+ * Calls `tell` when someone publishes this page while it's open in `desk`. `known` is the version on the screen, or
+ * undefined while that's about to change. If `tell` says no, it's called again later.
+ */
+export function watchForOthers(page: string, desk: HTMLElement, known: () => number | undefined, tell: (version: number) => Promise<boolean>) {
+    const off = new AbortController();
+    let told = 0;
+    let looking = false;
+    async function look() {
+        if (!desk.isConnected) {
+            clearInterval(timer);
+            off.abort();
+            return;
+        }
+        if (looking || document.hidden || !known()) return;
+        looking = true;
+        try {
+            const { data } = await supabase.from('pages').select('version').eq('id', page).maybeSingle();
+            const mine = known();
+            if (data && mine && desk.isConnected && data.version > Math.max(mine, told) && await tell(data.version)) told = data.version;
+        } finally {
+            looking = false;
+        }
+    }
+    const timer = setInterval(look, LOOK_EVERY);
+    document.addEventListener('visibilitychange', look, { signal: off.signal });
 }
 
 /** Shows what both people changed, side by side. Gives back a pick for each, or nothing if they cancel. */

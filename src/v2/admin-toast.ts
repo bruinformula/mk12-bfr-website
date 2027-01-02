@@ -139,6 +139,13 @@ export function publishing(name: string) {
     show(`${name}: publishing`, 'Stay on this page for a moment.', { mark: SPINNER });
 }
 
+/** For news that isn't about your own publish. Says no while that's still being followed. */
+export function notify(title: string, detail: string) {
+    if (busy && !box.hidden) return false;
+    show(title, detail);
+    return true;
+}
+
 export function nothingToPublish(why: string) {
     hideLater(show('Nothing left to publish', why, { mark: CHECK }));
 }

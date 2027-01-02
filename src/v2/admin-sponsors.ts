@@ -2,8 +2,8 @@ import { addressOf, askSponsor, SIZES, type Tier } from './admin-logo';
 import { dragRows } from './admin-drag';
 import { button, editing, same, tidy } from './admin-page';
 import { combine } from './admin-merge';
-import { nothingToPublish, notPublished, publishing, wasPublished } from './admin-toast';
-import { askWhich, publisherOf } from './admin-together';
+import { nothingToPublish, notify, notPublished, publishing, wasPublished } from './admin-toast';
+import { askWhich, publisherOf, watchForOthers } from './admin-together';
 import { Steps, cursorAfter, label, listenForUndo, whereChanged, type Way } from './admin-undo';
 import { BUCKET, withLogos, type Sponsor, type SponsorList } from './data-sponsors';
 import { lineup } from './sponsor-lineup';
@@ -97,6 +97,20 @@ export function sponsorsEditor(me: string, leave: () => void) {
     }
 
     const newestList = () => supabase.from('pages').select('content, version').eq('id', 'sponsors').single();
+
+    /** Someone else published while this was open. */
+    async function othersPublished(newer: number) {
+        const who = await publisherOf('sponsors', newer, me);
+        const title = `${who} just published changes to the sponsors`;
+        if (!same(content, published)) return notify(title, 'Yours are still here. When you publish, both are combined.');
+        const { data } = await newestList();
+        // Not under someone's hands. It's tried again later.
+        if (!data || working || !same(content, published) || rows.matches('.is-sorting') || document.activeElement instanceof HTMLTextAreaElement
+            || document.querySelector('dialog[open]')) return false;
+        if (!notify(title, 'You’re looking at the newest version now.')) return false;
+        takeOver(data);
+        return true;
+    }
 
     const now = () => structuredClone({ content: content!, typed });
     const sayWhere = () => say(editing.unsaved ? 'Not published yet' : 'No changes');
@@ -388,6 +402,7 @@ export function sponsorsEditor(me: string, leave: () => void) {
     }
 
     listenForUndo(document, desk, step);
+    watchForOthers('sponsors', desk, () => (working || !content ? undefined : version), othersPublished);
     load();
     return desk;
 }
