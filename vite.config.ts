@@ -86,6 +86,19 @@ export default defineConfig(async ({ command, mode }) => {
         },
       },
       {
+        // The build picks its own stylesheet order, and base.css could land last and override the page's own styles.
+        // This puts it first, as in `npm run dev`.
+        name: 'base-first',
+        transformIndexHtml: {
+          order: 'post' as const,
+          handler(html: string) {
+            const base = html.match(/[ \t]*<link rel="stylesheet"[^>]*href="\/assets\/base-[^"]*\.css"[^>]*>\n?/)?.[0];
+            if (!base) return html;
+            return html.replace(base, '').replace(/[ \t]*<link rel="stylesheet"[^>]*href="\/assets\//, (first) => base + first);
+          },
+        },
+      },
+      {
         // Asks search engines not to list any page while the site is a draft. Remove this plugin at launch.
         name: 'unlisted',
         transformIndexHtml: () => [{ tag: 'meta', attrs: { name: 'robots', content: 'noindex, nofollow' }, injectTo: 'head' as const }],
@@ -94,7 +107,7 @@ export default defineConfig(async ({ command, mode }) => {
     build: {
       rollupOptions: {
         // Vite builds only index.html unless every page is listed.
-        input: ['index.html', 'sponsors.html', 'sponsor.html', 'join.html', 'car.html', 'subteams.html', 'subteam.html', 'history.html', 'gallery.html', 'shop.html', 'arcade.html', 'admin.html'],
+        input: ['index.html', 'sponsors.html', 'sponsor.html', 'join.html', 'car.html', 'subteams.html', 'subteam.html', 'history.html', 'gallery.html', 'shop.html', 'admin.html'],
         output: {
           manualChunks: {
             three: ['three'],
