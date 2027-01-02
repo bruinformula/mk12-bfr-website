@@ -1,6 +1,7 @@
 import { addressOf, askSponsor, SIZES, type Tier } from './admin-logo';
 import { dragRows } from './admin-drag';
 import { button, editing, same, tidy } from './admin-page';
+import { notPublished, publishing, wasPublished } from './admin-toast';
 import { Steps, cursorAfter, label, listenForUndo, whereChanged, type Way } from './admin-undo';
 import { BUCKET, withLogos, type Sponsor, type SponsorList } from './data-sponsors';
 import { lineup } from './sponsor-lineup';
@@ -319,6 +320,7 @@ export function sponsorsEditor(leave: () => void) {
         working = true;
         refresh();
         say('Publishing');
+        publishing('Sponsors');
         const result = await send();
         working = false;
         refresh();
@@ -327,26 +329,31 @@ export function sponsorsEditor(leave: () => void) {
 
     async function send(): Promise<string> {
         const sent = structuredClone(content!);
+        const fail = (why: string) => {
+            notPublished(why);
+            return 'Not published';
+        };
         const { data, error } = await supabase.rpc('publish_page', {
             page_id: 'sponsors', new_content: sent, from_version: version,
         });
         if (error?.code === 'PT409') {
             if (!confirm('Someone else published the sponsors while you were editing. Replace their version with yours? Cancel keeps yours here, unpublished.')) {
-                return 'Not published: someone else published first. Open the public page to compare.';
+                return fail('Someone else published first. Open the public page to compare.');
             }
             const newest = await supabase.from('pages').select('version').eq('id', 'sponsors').single();
-            if (newest.error) return `Not published: ${newest.error.message}`;
+            if (newest.error) return fail(newest.error.message);
             version = newest.data.version;
             return send();
         }
-        if (error?.code === '42501') return 'Not published: you can’t edit the sponsors.';
+        if (error?.code === '42501') return fail('You can’t edit the sponsors.');
         // Only the database gives codes, so without one it was never reached.
-        if (error && !error.code) return 'Not published: couldn’t reach the database. Check your connection, then publish again. Your changes are still here.';
-        if (error) return `Not published: ${error.message}`;
+        if (error && !error.code) return fail('Couldn’t reach the database. Check your connection, then publish again. Your changes are still here.');
+        if (error) return fail(error.message);
         version = data;
         published = sent;
+        wasPublished('Sponsors', 'sponsors', version, 'sponsors.html');
         return same(content, sent)
-            ? 'Published. Your changes will be live in a minute or two.'
+            ? 'Everything is published.'
             : 'Published, except what you changed since.';
     }
 

@@ -167,3 +167,43 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .is-sorting, .is-sorting * { cursor: grabbing !important; user-select: none; }
 .is-sorting :is(li, h2, .key) { transition: transform 0.18s var(--ease); }
 .backing .is-held { position: relative; z-index: 1; background: var(--ground); outline: 2px solid var(--ink); transition: none; }
+
+/* The notification, a solid block above the Publish button. */
+.toast {
+    position: fixed;
+    z-index: 30;
+    right: var(--edge);
+    bottom: 4.75rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 0.75rem 1rem;
+    width: min(26rem, 100vw - 1.5rem);
+    padding: 0.5rem 0.5rem 0.9rem 1rem;
+    border: 2px solid #fff;
+    background: #fff;
+    color: #000;
+}
+.toast__words { display: grid; column-gap: 0.75rem; padding-top: 0.4rem; }
+.toast__words p:first-of-type { font-weight: 600; }
+.toast.has-mark .toast__words { grid-template-columns: auto 1fr; }
+.toast.has-mark .toast__words p { grid-column: 2; }
+.toast__mark { grid-row: 1 / span 3; align-self: start; height: 1.5rem; color: #18794e; width: 1.5rem; margin-top: 0.1rem; }
+/* It turns into the check once the change is live. With reduced motion it holds still, and the words show the progress. */
+.toast__spin { fill: currentColor; animation: toast-spin 0.75s linear infinite; }
+.toast.is-still .toast__spin { animation: none; }
+@keyframes toast-spin { to { transform: rotate(360deg); } }
+/* The only green on the site. It always comes with the check and the words. */
+.toast__mark circle { fill: #18794e; }
+.toast__mark circle + path { fill: none; stroke: #fff; stroke-width: 2.5; }
+.toast__link { text-decoration: underline; text-underline-offset: 0.2em; }
+.toast :focus-visible { outline-color: var(--blue); }
+.toast__key { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+.toast__key svg { width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 700px) { .toast { right: 0.75rem; bottom: 8rem; row-gap: 0.5rem; padding-block: 0.4rem 0.75rem; } }
+/* Minimized: one line. */
+.toast.is-small { align-items: center; gap: 0; width: auto; max-width: calc(100vw - 1.5rem); padding: 0 0 0 0.75rem; }
+.toast.is-small .toast__words { padding: 0; }
+.toast.is-small .toast__words p { grid-row: 1; }
+.toast.is-small .label { display: none; }
+.toast.is-small .toast__mark { grid-row: 1; margin: 0; }
