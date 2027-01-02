@@ -64,7 +64,10 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
 .desk__page.is-preview { margin: 0; border-inline: 0; }
 .desk__drafts { max-height: 45%; overflow: auto; padding: 1rem var(--edge) 0; }
 .desk__drafts li div { flex: none; }
-.desk [role=status] { flex: 1 1 12rem; }
+/* Clearing the count on blur mustn't move a button between press and release. */
+.desk__feedback { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; min-width: 0; }
+.desk__count { white-space: nowrap; }
+.desk__bar > :is([role=status], .desk__feedback) { flex: 1 1 12rem; }
 .desk .go { border: 0; font: inherit; font-weight: 650; }
 .desk .go:disabled { cursor: default; opacity: 0.45; }
 @media (max-width: 700px) {
@@ -72,7 +75,7 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
     .desk__bar a { margin-left: 0; }
     .desk__page { margin: 0; border-inline: 0; }
     /* A line of its own, so Undo and Redo stay side by side. */
-    .desk [role=status] { flex-basis: 100%; }
+    .desk__bar > :is([role=status], .desk__feedback) { flex-basis: 100%; }
     .desk__bar:last-child { column-gap: 0.25rem; }
     .desk__bar:last-child > .key:first-of-type { margin-left: -0.75rem; }
 }
@@ -159,3 +162,62 @@ main:has(.desk) { display: flex; flex-direction: column; height: 100vh; height: 
     .backing li { flex-wrap: wrap; }
     .backing__keys { flex-basis: 100%; margin-left: -0.75rem; }
 }
+
+/* Dragging a sponsor. What it passes slides out of the way, and it stays on top as a solid row. */
+.grip { display: grid; place-items: center; flex: none; align-self: stretch; width: 2.75rem; min-height: 44px; margin: 0 -0.5rem 0 -0.75rem; padding: 0; border: 0; background: none; color: inherit; cursor: grab; touch-action: none; }
+.grip svg { width: 0.75rem; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; }
+.backing .logo--small { cursor: grab; user-select: none; }
+.is-sorting, .is-sorting * { cursor: grabbing !important; user-select: none; }
+.is-sorting :is(li, h2, .key) { transition: transform 0.18s var(--ease); }
+.backing .is-held { position: relative; z-index: 1; background: var(--ground); outline: 2px solid var(--ink); transition: none; }
+
+/* The notification, a solid block above the Publish button. */
+.toast {
+    position: fixed;
+    z-index: 30;
+    right: var(--edge);
+    bottom: 4.75rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 0.75rem 1rem;
+    width: min(26rem, 100vw - 1.5rem);
+    padding: 0.5rem 0.5rem 0.9rem 1rem;
+    border: 2px solid #fff;
+    background: #fff;
+    color: #000;
+}
+.toast__words { display: grid; column-gap: 0.75rem; padding-top: 0.4rem; }
+.toast__words p:first-of-type { font-weight: 600; }
+.toast.has-mark .toast__words { grid-template-columns: auto 1fr; }
+.toast.has-mark .toast__words p { grid-column: 2; }
+.toast__mark { grid-row: 1 / span 3; align-self: start; height: 1.5rem; color: #18794e; width: 1.5rem; margin-top: 0.1rem; }
+/* It turns into the check once the change is live. With reduced motion it holds still, and the words show the progress. */
+.toast__spin { fill: currentColor; animation: toast-spin 0.75s linear infinite; }
+.toast.is-still .toast__spin { animation: none; }
+@keyframes toast-spin { to { transform: rotate(360deg); } }
+/* The only green on the site. It always comes with the check and the words. */
+.toast__mark circle { fill: #18794e; }
+.toast__mark circle + path { fill: none; stroke: #fff; stroke-width: 2.5; }
+.toast__link { text-decoration: underline; text-underline-offset: 0.2em; }
+.toast :focus-visible { outline-color: var(--blue); }
+.toast__key { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; }
+.toast__key svg { width: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 700px) { .toast { right: 0.75rem; bottom: 8rem; row-gap: 0.5rem; padding-block: 0.4rem 0.75rem; } }
+/* Minimized: one line. */
+.toast.is-small { align-items: center; gap: 0; width: auto; max-width: calc(100vw - 1.5rem); padding: 0 0 0 0.75rem; }
+.toast.is-small .toast__words { padding: 0; }
+.toast.is-small .toast__words p { grid-row: 1; }
+.toast.is-small .label { display: none; }
+.toast.is-small .toast__mark { grid-row: 1; margin: 0; }
+
+/* The popup for picking between your change and someone else's. */
+.clash fieldset { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: 0.5rem; min-width: 0; padding: 0; border: 0; }
+.clash legend { margin-bottom: 0.5rem; font-weight: 600; }
+.clash fieldset label { display: flex; align-items: center; gap: 0.75rem; min-height: 44px; padding: 0.75rem; border: 1px solid #7d7d7d; font-weight: 400; cursor: pointer; }
+.clash label:has(:checked) { border-color: #fff; outline: 1px solid #fff; }
+.clash label:has(:focus-visible) { outline: 2px solid var(--yellow); }
+.clash input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0; accent-color: #fff; }
+.clash label > span { min-width: 0; overflow-wrap: anywhere; }
+.clash b { display: block; font-weight: 600; }
+.clash .logo--small { flex: none; width: 7rem; height: 4rem; margin-left: auto; padding: 0.5rem; }

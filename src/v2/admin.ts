@@ -107,7 +107,7 @@ function showPages(top: HTMLElement, email: string, ids: string[], withPeople: b
         popup()?.close();
         document.title = 'Editor | Bruin Formula Racing';
         if (team) pages = pageEditor(team, email, leave);
-        else if (opened) pages = sponsorsEditor(leave);
+        else if (opened) pages = sponsorsEditor(email, leave);
         else pages = homePage(email, ids, (id) => go(`?page=${id}`));
         main.replaceChildren(top, pages, ...(people ? [people] : []));
         openTab(0);

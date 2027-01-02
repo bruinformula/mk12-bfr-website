@@ -1,5 +1,9 @@
 import { addressOf, askSponsor, SIZES, type Tier } from './admin-logo';
+import { dragRows } from './admin-drag';
 import { button, editing, same, tidy } from './admin-page';
+import { combine } from './admin-merge';
+import { nothingToPublish, notify, notPublished, publishing, wasPublished } from './admin-toast';
+import { askWhich, publisherOf, watchForOthers } from './admin-together';
 import { Steps, cursorAfter, label, listenForUndo, whereChanged, type Way } from './admin-undo';
 import { BUCKET, withLogos, type Sponsor, type SponsorList } from './data-sponsors';
 import { lineup } from './sponsor-lineup';
@@ -9,9 +13,11 @@ const TIERS = Object.keys(SIZES) as Tier[];
 /** The same limits as the database, in 0009_sponsors.sql. */
 const MOST_DONORS = 100;
 const LONGEST_DONOR = 80;
+/** The handle has no words, so this finds it among a row's buttons. */
+const GRIP = '';
 
-/** The sponsor list as rows to change, with the real page as a preview. `leave` goes back to the list of pages. */
-export function sponsorsEditor(leave: () => void) {
+/** The sponsor list as rows to change, with the real page as a preview. `me` is the email of whoever is signed in. `leave` goes back to the list of pages. */
+export function sponsorsEditor(me: string, leave: () => void) {
     const desk = document.createElement('section');
     desk.className = 'desk';
     desk.innerHTML = `
@@ -76,12 +82,34 @@ export function sponsorsEditor(leave: () => void) {
                 : 'The sponsor list isn’t in the database yet. Someone has to run 0009_sponsors.sql in Supabase.');
             return;
         }
-        published = data.content as SponsorList;
-        content = structuredClone(published);
-        typed = content.donors.join('\n');
-        version = data.version;
-        draw();
+        takeOver(data);
         say('Nothing changes on the site until you publish.');
+    }
+
+    /** Puts a list on the screen, based on what's published now. Older steps don't know that version, so undo starts over. */
+    function takeOver(newest: { content: SponsorList; version: number }, list = newest.content) {
+        published = newest.content;
+        version = newest.version;
+        content = structuredClone(list);
+        typed = content.donors.join('\n');
+        steps.clear();
+        draw();
+    }
+
+    const newestList = () => supabase.from('pages').select('content, version').eq('id', 'sponsors').single();
+
+    /** Someone else published while this was open. */
+    async function othersPublished(newer: number) {
+        const who = await publisherOf('sponsors', newer, me);
+        const title = `${who} just published changes to the sponsors`;
+        if (!same(content, published)) return notify(title, 'Yours are still here. When you publish, both are combined.');
+        const { data } = await newestList();
+        // Not under someone's hands. It's tried again later.
+        if (!data || working || !same(content, published) || rows.matches('.is-sorting') || document.activeElement instanceof HTMLTextAreaElement
+            || document.querySelector('dialog[open]')) return false;
+        if (!notify(title, 'You’re looking at the newest version now.')) return false;
+        takeOver(data);
+        return true;
     }
 
     const now = () => structuredClone({ content: content!, typed });
@@ -163,15 +191,33 @@ export function sponsorsEditor(leave: () => void) {
         }, keyIn(sponsor, 'Change'));
     }
 
+    /** `key` is the button that keeps the keyboard. */
+    function moveTo(from: Tier, i: number, to: Tier, at: number, key: string) {
+        const sponsor = content![from][i];
+        change(`moved ${sponsor.name}`, () => {
+            content![from].splice(i, 1);
+            content![to].splice(at, 0, sponsor);
+        }, keyIn(sponsor, key));
+        const where = `${sponsor.name} is now ${at + 1} of ${content![to].length} in ${SIZES[to].name}`;
+        say(`${where}. ${editing.unsaved ? 'Not published yet.' : 'This is what’s published.'}`);
+    }
+
     function row(tier: Tier, sponsor: Sponsor, i: number) {
         const list = content![tier];
         const li = document.createElement('li');
         li.dataset.row = `${tier}.${i}`;
+        const grip = document.createElement('button');
+        grip.type = 'button';
+        grip.className = 'grip';
+        grip.title = 'Drag to move';
+        grip.setAttribute('aria-label', `Move ${sponsor.name}. Drag it, or press the up and down arrow keys.`);
+        grip.innerHTML = '<svg viewBox="0 0 12 20" aria-hidden="true"><path d="M3 3h.01M9 3h.01M3 10h.01M9 10h.01M3 17h.01M9 17h.01"/></svg>';
         const logo = document.createElement('div');
         logo.className = 'logo logo--small';
         const img = document.createElement('img');
         img.src = addressOf(sponsor.logo);
         img.alt = '';
+        img.draggable = false;
         logo.append(img);
         const words = document.createElement('div');
         words.className = 'backing__words';
@@ -182,9 +228,19 @@ export function sponsorsEditor(leave: () => void) {
         about.textContent = [sponsor.about, !sponsor.href && 'No website'].filter(Boolean).join(' ');
         words.append(name, about);
 
-        const move = (to: number, label: string) => change(`moved ${sponsor.name}`, () => {
-            list.splice(to, 0, ...list.splice(i, 1));
-        }, keyIn(sponsor, label));
+        const move = (to: number, label: string) => moveTo(tier, i, tier, to, label);
+        grip.addEventListener('keydown', (event) => {
+            const to = i + ({ ArrowUp: -1, ArrowDown: 1 }[event.key] ?? 0);
+            if (to === i || working) return;
+            event.preventDefault();
+            if (list[to]) move(to, GRIP);
+        });
+        dragRows([grip, logo], li, {
+            list: rows,
+            canLand: (to) => to === tier || !isFull(to as Tier),
+            land: (to, at) => moveTo(tier, i, to as Tier, at, GRIP),
+            landed: () => rowOf(sponsor),
+        });
         const up = button('Move up', () => move(i - 1, 'Move up'));
         const down = button('Move down', () => move(i + 1, 'Move down'));
         up.disabled = i === 0;
@@ -196,7 +252,7 @@ export function sponsorsEditor(leave: () => void) {
         keys.className = 'backing__keys';
         keys.append(edit, up, down, remove);
         keys.querySelectorAll('button').forEach((b) => b.setAttribute('aria-label', `${b.textContent}: ${sponsor.name}`));
-        li.append(logo, words, keys);
+        li.append(grip, logo, words, keys);
         return li;
     }
 
@@ -205,6 +261,7 @@ export function sponsorsEditor(leave: () => void) {
         const parts = TIERS.flatMap((tier) => {
             const title = document.createElement('h2');
             title.textContent = `${SIZES[tier].name} (${content![tier].length})`;
+            title.dataset.top = tier;
             const list = document.createElement('ul');
             list.className = 'who';
             list.append(...content![tier].map((s, i) => row(tier, s, i)));
@@ -280,45 +337,72 @@ export function sponsorsEditor(leave: () => void) {
         say('Went back to what’s published. Undo brings your changes back.');
     }
 
-    async function publishList() {
+    /** What's over a limit. Two people's changes can each fit and still be too much together. */
+    function tooMuch() {
         const long = content!.donors.find((d) => d.length > LONGEST_DONOR);
-        if (long) return say(`“${long.slice(0, 30)}…” is over ${LONGEST_DONOR} characters. Put each name on its own line.`);
-        if (content!.donors.length > MOST_DONORS) return say(`There’s only room for ${MOST_DONORS} people and families.`);
+        if (long) return `“${long.slice(0, 30)}…” is over ${LONGEST_DONOR} characters. Put each name on its own line.`;
+        if (content!.donors.length > MOST_DONORS) return `There’s only room for ${MOST_DONORS} people and families.`;
+        const tier = TIERS.find((t) => content![t].length > SIZES[t].most);
+        return tier && `There’s only room for ${SIZES[tier].most} sponsors in ${SIZES[tier].name}.`;
+    }
+
+    async function publishList() {
+        const problem = tooMuch();
+        if (problem) return say(problem);
         working = true;
         refresh();
         say('Publishing');
+        publishing('Sponsors');
         const result = await send();
         working = false;
         refresh();
         say(result);
     }
 
-    async function send(): Promise<string> {
+    /** `others` is whoever's changes were combined with these on the way. */
+    async function send(others = ''): Promise<string> {
         const sent = structuredClone(content!);
+        const fail = (why: string) => {
+            notPublished(why);
+            return 'Not published';
+        };
         const { data, error } = await supabase.rpc('publish_page', {
             page_id: 'sponsors', new_content: sent, from_version: version,
         });
         if (error?.code === 'PT409') {
-            if (!confirm('Someone else published the sponsors while you were editing. Replace their version with yours? Cancel keeps yours here, unpublished.')) {
-                return 'Not published: someone else published first. Open the public page to compare.';
+            const newest = await newestList();
+            if (newest.error) return fail(newest.error.message);
+            const who = await publisherOf('sponsors', newest.data.version, me);
+            const theirs = newest.data.content as SponsorList;
+            let both = combine(published!, content!, theirs);
+            if (both.clashes.length) {
+                const picks = await askWhich(both.clashes, who);
+                if (!picks) return fail(`${who} changed the same things. Yours are still here. Publish again to choose.`);
+                both = combine(published!, content!, theirs, picks);
             }
-            const newest = await supabase.from('pages').select('version').eq('id', 'sponsors').single();
-            if (newest.error) return `Not published: ${newest.error.message}`;
-            version = newest.data.version;
-            return send();
+            takeOver(newest.data, both.content);
+            const problem = tooMuch();
+            if (problem) return fail(`Your changes and ${who === 'You' ? 'the ones from your other tab' : `${who}’s`} are combined here, but ${problem.charAt(0).toLowerCase()}${problem.slice(1)}`);
+            if (same(content, published)) {
+                nothingToPublish(`${who} already published the same changes.`);
+                return 'Everything is published.';
+            }
+            return send(who);
         }
-        if (error?.code === '42501') return 'Not published: you can’t edit the sponsors.';
+        if (error?.code === '42501') return fail('You can’t edit the sponsors.');
         // Only the database gives codes, so without one it was never reached.
-        if (error && !error.code) return 'Not published: couldn’t reach the database. Check your connection, then publish again. Your changes are still here.';
-        if (error) return `Not published: ${error.message}`;
+        if (error && !error.code) return fail('Couldn’t reach the database. Check your connection, then publish again. Your changes are still here.');
+        if (error) return fail(error.message);
         version = data;
         published = sent;
+        wasPublished('Sponsors', 'sponsors', version, 'sponsors.html');
         return same(content, sent)
-            ? 'Published. Your changes will be live in a minute or two.'
+            ? others ? `Published, together with ${others === 'You' ? 'the changes from your other tab' : `${others}’s changes`}.` : 'Everything is published.'
             : 'Published, except what you changed since.';
     }
 
     listenForUndo(document, desk, step);
+    watchForOthers('sponsors', desk, () => (working || !content ? undefined : version), othersPublished);
     load();
     return desk;
 }

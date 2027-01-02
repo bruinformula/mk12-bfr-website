@@ -11,7 +11,7 @@ npm run dev
 
 Then open the address it prints, usually http://localhost:5173.
 
-`npm run build` and the editor also need the database's address and public key. Ask a maintainer for the two values and put them in a file called `.env.local`, which Git ignores:
+`npm run build` also needs the database's address and public key. Ask a maintainer for the two values and put them in a file called `.env.local`, which Git ignores:
 
 ```
 VITE_SUPABASE_URL=
@@ -50,11 +50,15 @@ npm run deploy
 
 This uploads the folder on your computer as it is, whichever branch you're on, so switch to `main` first.
 
-## The editor
+## Test the editor locally
+
+Run `npm run editor`, then open http://127.0.0.1:4174/admin.html?as=alex. It uses a temporary database, so nothing you publish reaches the real site. [docs/test-the-editor.md](docs/test-the-editor.md) has the rest: two people editing at once, trying a branch and the automated tests.
+
+## The live editor
 
 Leads and REs edit their own subteam's page at `/admin.html`. Directors and committee heads can edit every subteam page, and add or remove people. They and the business subteam can also edit the sponsor list. Everyone signs in with their bruinracing.org Google account.
 
-- **Publishing updates the live site** in a minute or two, by starting the Deploy workflow. If it doesn't, open the Actions tab on GitHub, choose Deploy and click "Run workflow".
+- **Publishing updates the live site** in a minute or two, by starting the Deploy workflow. The editor says when the changes are live. If it doesn't, open the Actions tab on GitHub, choose Deploy and click "Run workflow". GitHub shows these deploys under the name of whoever made the token, not whoever published.
 - **The GitHub token for this expires.** It's in Supabase's Vault as `github_deploy_token`. To replace it, make a fine-grained token for this repo with only Actions set to read and write, have an organization owner approve it, and update that secret. Without it, publishing still saves, but the site doesn't update by itself.
 - **Taking a photo down for good:** remove it in the editor and publish. Then delete the file in Supabase, under Storage > photos, and deploy. Remove a sponsor's logo the same way: a sponsor whose file is gone is left off the page. Until the file is deleted, anyone with its link can still open it.
 - **Don't upload anything secret**, such as a livery before its reveal, even in a draft.

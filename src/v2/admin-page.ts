@@ -1,4 +1,6 @@
 import { PHOTO_TYPES, SHAPES, askPhoto, type SavedPhoto } from './admin-photo';
+import { notify, notPublished, publishing, wasPublished } from './admin-toast';
+import { publisherOf, watchForOthers } from './admin-together';
 import { Steps, cursorAfter, label as labelKey, listenForUndo, whereChanged, type Way } from './admin-undo';
 import editingCss from './editing.css?inline';
 import { PAGES, withContent } from './data-subteams';
@@ -80,8 +82,10 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             <ul class="who"></ul>
         </div>
         <div class="desk__bar">
-            <p role="status"></p>
-            <p class="desk__count label"></p>
+            <div class="desk__feedback">
+                <p role="status"></p>
+                <p class="desk__count label"></p>
+            </div>
         </div>`;
     const publicPage = desk.querySelector('a')!;
     const holder = desk.querySelector('.desk__page')!;
@@ -753,6 +757,11 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
         if (draft && draft.based_on !== version
             && !confirm('The page was published after this draft was started. Replace those newer words with this draft?')) return;
         showDrafts(false);
+        const fail = (why: string) => {
+            notPublished(why);
+            return 'Not published';
+        };
+        publishing(team.name);
         work('Publishing', async () => {
             const sent = structuredClone(content);
             const { data, error } = await supabase.rpc('publish_page', {
@@ -761,11 +770,14 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
                 from_version: version,
             });
             if (error?.code === 'PT409') {
-                return 'Not published: someone else published this page while you were editing. Save yours as a draft, then open the published page under Drafts to compare.';
+                return fail('Someone else published this page while you were editing. Save yours as a draft, then open the published page under Drafts to compare.');
             }
-            if (error?.code === '42501') return 'Not published: you can’t edit this page.';
-            if (error) return `Not published: ${error.message}`;
+            if (error?.code === '42501') return fail('You can’t edit this page.');
+            // Only the database gives codes, so without one it was never reached.
+            if (error && !error.code) return fail('Couldn’t reach the database. Check your connection, then publish again. Your changes are still here.');
+            if (error) return fail(error.message);
             version = data;
+            wasPublished(team.name, team.id, version, publicPage.href);
             published = saved = sent;
             // It's live now, so the draft has done its job.
             const left = draft && !await removeDraft(draft);
@@ -773,11 +785,17 @@ export function pageEditor(team: Team, me: string, leave?: () => void) {
             if (!same(content, published)) return 'Published, except what you typed since.';
             return left
                 ? 'Published. Its draft is still in the list, because someone else changed it.'
-                : 'Published. Your changes will be live in a minute or two.';
+                : 'Everything is published.';
         });
     }
 
     listenForUndo(document, desk, step);
+    watchForOthers(team.id, desk, () => (loading || working ? undefined : version), async (newer) => {
+        const who = await publisherOf(team.id, newer, me);
+        return notify(`${who} just published changes to this page`, editing.unsaved || draft
+            ? 'Yours are still here. Save them as a draft, then open the published page under Drafts to compare.'
+            : 'Open the published page under Drafts to see them.');
+    });
     open();
     return desk;
 }
